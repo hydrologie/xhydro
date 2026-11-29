@@ -5,7 +5,7 @@ Changelog
 Unreleased
 ----------
 
-Contributors to this version: Gabriel Rondeau-Genesse (:user:`RondeauG`).
+Contributors to this version: Gabriel Rondeau-Genesse (:user:`RondeauG`), maoji-y (:user:`maoji-y`).
 
 New features and enhancements
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -18,6 +18,7 @@ Breaking changes
 Bug fixes
 ^^^^^^^^^
 * Fixed an issue with the aggregation of outputs when the spatial dimension was a string coordinate instead of an integer ID. (:pull:`462`)
+* `xhfa.local._get_plotting_positions` no longer mixes several series together when the data has more than one dimension besides `time`; each series along `time` is now ranked independently. (:issue:`402`).
 
 Internal changes
 ^^^^^^^^^^^^^^^^

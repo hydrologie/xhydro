@@ -295,14 +295,15 @@ def _get_plotting_positions(data_array, alpha=0.4, beta=0.4, return_period=True)
     """
     data_copy = data_array.copy(deep=True)
 
-    def vec_plotting_positions(vec_data, alpha=0.4, beta=0.4):
+    def vec_plotting_positions(vec_data: np.ndarray, alpha: float = 0.4, beta: float = 0.4) -> np.ndarray:
         """
         Calculate plotting positions for vectorized data.
 
         Parameters
         ----------
         vec_data : ndarray
-            Input data, with time dimension first.
+            Input data, with the time dimension last (as provided by `xr.apply_ufunc`).
+            Each series along the last axis is processed independently, whatever the number of leading dimensions.
         alpha : float, optional
             Plotting position parameter.
         beta : float, optional
@@ -311,26 +312,14 @@ def _get_plotting_positions(data_array, alpha=0.4, beta=0.4, return_period=True)
         Returns
         -------
         ndarray
-            Array with plotting positions assigned to valid data points,
+            Array of the same shape as `vec_data`, with plotting positions assigned to valid data points,
             and NaNs assigned to invalid data points.
         """
-        out = []
-        if vec_data.ndim == 1:
-            valid = ~np.isnan(vec_data)
-            pp = plotting_positions(vec_data[valid], alpha, beta)
-
-            out = np.full_like(vec_data.astype(float), np.nan)
-            out[valid] = pp
-
-        else:
-            for data in vec_data:
-                valid = ~np.isnan(data)
-                pp = plotting_positions(data[valid], alpha, beta)
-
-                pp_full = np.full_like(data.astype(float), np.nan)
-                pp_full[valid] = pp
-
-                out.append(pp_full)
+        out = np.full(vec_data.shape, np.nan)
+        for idx in np.ndindex(vec_data.shape[:-1]):
+            data = vec_data[idx]
+            valid = ~np.isnan(data)
+            out[idx][valid] = plotting_positions(data[valid], alpha, beta)
         return out
 
     pp = xr.apply_ufunc(
