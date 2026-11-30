@@ -26,3 +26,4 @@ Contributors
 * Renaud Jougla `@rjougla <https://github.com/rjougla>`_
 * Eve Larose <eve.larose.r@gmail.com> `@e-larose <https://github.com/e-larose>`_
 * Antoine Lefebvre-Brossard <antoinelb@protonmail.com> `@antoinelb <https://github.com/antoinelb>`_
+* maoji-y <255648417+maoji-y@users.noreply.github.com> `@maoji-y <https://github.com/maoji-y>`_
