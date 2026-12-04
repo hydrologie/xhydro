@@ -148,7 +148,12 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
 
     # Time bounds
     ta = np.array(time)
-    time_bnds = np.array([ta - 1, time]).T
+    if np.issubdtype(ta.dtype, np.datetime64):
+        time_unit = np.datetime_data(ta.dtype)[0]
+        delta = np.timedelta64(1, time_unit)
+        time_bnds = np.array([ta - delta, ta]).T
+    else:
+        time_bnds = np.array([ta - 1, ta]).T
 
     # Set attributes
     if not remove_time:

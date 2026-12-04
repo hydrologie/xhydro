@@ -144,7 +144,7 @@ class Testfit:
             ),
         )
         np.testing.assert_array_equal(list(p.data_vars), ["SeaLevel", "SeaLevel_lower", "SeaLevel_upper"])
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_allclose(
             p.to_array().values,
             np.array(
                 [

@@ -205,7 +205,7 @@ def watershed_properties(
     output_dataset["centroid_lat"] = gdf.centroid.y
 
     if unique_id is not None:
-        output_dataset.set_index(unique_id, inplace=True)
+        output_dataset = output_dataset.set_index(unique_id)
 
     if output_format in ["geopandas", "gpd.GeoDataFrame"]:
         return output_dataset

@@ -638,11 +638,11 @@ class Hydrotel(HydrologicalModel):
         for i, row in df_sb.iterrows():
             # Find 'node_down' in 'nodes_up' (which is a list per line) and get the corresponding 'subbasin_id'
             search = df_sb[df_sb["nodes_up"].apply(lambda x, row=row: row["node_down"] in x)]
-            df_sb.at[i, "dowsub_id"] = search["subbasin_id"].values[0] if len(search) > 0 else "-1"
+            df_sb.loc[i, "dowsub_id"] = search["subbasin_id"].values[0] if len(search) > 0 else "-1"
 
             # Add the area and elevation of the subbasin from the rhhu dataframe based on the unit_id
-            df_sb.at[i, "subbasin_drainage_area"] = df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_drainage_area"].sum()
-            df_sb.at[i, "subbasin_elevation"] = np.round(
+            df_sb.loc[i, "subbasin_drainage_area"] = df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_drainage_area"].sum()
+            df_sb.loc[i, "subbasin_elevation"] = np.round(
                 (
                     df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_elevation"]
                     * df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_drainage_area"]
@@ -652,11 +652,11 @@ class Hydrotel(HydrologicalModel):
             )
 
             # Add the drainage area from the 'troncon_width_depth.csv' file based on the 'subbasin_id'
-            df_sb.at[i, "drainage_area"] = drain[drain["ID"].astype(str) == row["subbasin_id"]][" Superficie [km2]"].values[0]
+            df_sb.loc[i, "drainage_area"] = drain[drain["ID"].astype(str) == row["subbasin_id"]][" Superficie [km2]"].values[0]
 
             # Add the coordinates of the outlet of the subbasin
-            df_sb.at[i, "lon"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.x.values[0], 6)
-            df_sb.at[i, "lat"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.y.values[0], 6)
+            df_sb.loc[i, "lon"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.x.values[0], 6)
+            df_sb.loc[i, "lat"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.y.values[0], 6)
 
         # Add the station_id from the stats.txt file if available
         if (self.simulation_dir / "stats.txt").is_file():

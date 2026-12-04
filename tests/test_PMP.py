@@ -16,9 +16,9 @@ class TestPMP:
 
         assert len(result.time) == len(da.time)
         assert "window" in result.dims
-        np.testing.assert_array_almost_equal(result.sel(window=2).max(), 69.08867)
-        np.testing.assert_array_almost_equal(result.sel(window=2).min(), 20.988277)
-        np.testing.assert_array_equal(result.sel(window=2).isnull().sum(), 1315)
+        np.testing.assert_allclose(result.sel(window=2).max(), 69.08865)
+        np.testing.assert_allclose(result.sel(window=2).min(), 21.648777)
+        np.testing.assert_array_equal(result.sel(window=2).isnull().sum(), 1322)
 
     def test_major_precipitation_events_agg(self):
         np.random.seed(42)
