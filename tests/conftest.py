@@ -1,6 +1,10 @@
 """Pytest configuration for xHydro tests."""
 
 # noqa: D100
+import os
+
+# FIXME: Fix PROJ_DATA environment variable for debugging
+import sys
 from os.path import commonpath
 from pathlib import Path
 
@@ -11,6 +15,10 @@ import pytest
 import xarray as xr
 from xclim.testing.helpers import test_timeseries as timeseries
 from xclim.testing.utils import nimbus as _nimbus
+
+
+if Path.is_dir(Path(sys.executable).parents[1] / "share" / "proj"):
+    os.environ["PROJ_DATA"] = str(Path(sys.executable).parents[1] / "share" / "proj")
 
 from xhydro.testing.helpers import (
     TESTDATA_BRANCH,
