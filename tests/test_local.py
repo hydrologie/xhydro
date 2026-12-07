@@ -249,6 +249,29 @@ class TestGetPlottingPositions:
         np.testing.assert_array_almost_equal(result.q_pp, [expected, expected])
         np.testing.assert_array_equal(result.q, data_2d.q)
 
+    @pytest.mark.parametrize("dims", [("time", "x", "y"), ("x", "time", "y", "z")], ids=["3d", "4d"])
+    def test_multidimensional(self, dims):
+        # Each series along 'time' must be ranked independently, whatever the number of other dimensions (GH issue #402).
+        sizes = {"time": 10, "x": 2, "y": 3, "z": 2}
+        q = xr.DataArray(
+            np.random.default_rng(42).random([sizes[d] for d in dims]),
+            dims=dims,
+            coords={"time": xr.date_range("2001-01-01", periods=sizes["time"], freq="YS")},
+        )
+        # Series with different NaN patterns, including an all-NaN series
+        q[{"time": 0, "x": 0, "y": 0}] = np.nan
+        q[{"time": slice(3, 6), "x": 1, "y": 1}] = np.nan
+        q[{"x": 1, "y": 2}] = np.nan
+        data = q.to_dataset(name="q")
+
+        result = _get_plotting_positions(data)
+        other_dims = [d for d in dims if d != "time"]
+        for point in np.ndindex(*[sizes[d] for d in other_dims]):
+            loc = dict(zip(other_dims, point, strict=True))
+            expected = _get_plotting_positions(data.isel(loc))
+            np.testing.assert_array_almost_equal(result.q_pp.isel(loc), expected.q_pp)
+        np.testing.assert_array_equal(result.q, data.q)
+
 
 class TestPreparePlots:
     ds = timeseries(
