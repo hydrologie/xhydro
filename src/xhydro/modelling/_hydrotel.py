@@ -256,7 +256,7 @@ class Hydrotel(HydrologicalModel):
             self.standardize_outputs(add_coords=add_coords)
 
         if return_streamflow:
-            return self.get_outputs("q")
+            return self.get_outputs("rivo")
 
     def get_inputs(self, subset_time: bool = False, return_config=False, **kwargs) -> xr.Dataset | tuple[xr.Dataset, dict]:
         r"""
@@ -317,31 +317,6 @@ class Hydrotel(HydrologicalModel):
             cfg = {k: v.strip() if isinstance(v, str) else v for k, v in cfg.items()}
             return ds, cfg
 
-    def get_streamflow(self, **kwargs) -> xr.Dataset:
-        r"""
-        Get the streamflow from the simulation.
-
-        Parameters
-        ----------
-        \*\*kwargs : dict
-            Keyword arguments to pass to :py:func:`xarray.open_dataset`.
-
-        Returns
-        -------
-        xr.Dataset
-            The streamflow file.
-        """
-        warnings.warn(
-            "The 'get_streamflow' method is deprecated and will be removed in a future version. Please use the 'get_outputs' method instead.",
-            FutureWarning,
-            stacklevel=2,
-        )
-
-        return xr.open_dataset(
-            self.simulation_dir / "resultat" / "debit_aval.nc",
-            **kwargs,
-        )
-
     def get_outputs(self, output: str, return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
         r"""
         Get the outputs of the simulation.
@@ -372,13 +347,13 @@ class Hydrotel(HydrologicalModel):
         if output == "path":
             return outdir
 
-        if output == "q":
+        if output == "rivo":
             file = list(outdir.glob("debit_aval.nc"))
             if return_paths:
                 return file
             else:
                 with xr.open_dataset(file[0], **kwargs) as ds:
-                    return ds[["q"]]
+                    return ds[["rivo"]]
         else:
             matching_files = list(outdir.glob(f"{output}.nc"))
             if return_paths:
@@ -532,7 +507,7 @@ class Hydrotel(HydrologicalModel):
             "idtroncon": "subbasin_id",
             "iduhrh": "unit_id",
             # Variables
-            "debit_aval": "q",
+            "debit_aval": "rivo",
         }
 
         for file in files:

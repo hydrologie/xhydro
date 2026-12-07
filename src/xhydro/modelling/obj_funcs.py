@@ -154,10 +154,10 @@ def get_objective_function(
     # If we got a dataset, change to np.array
     # FIXME: Implement a more flexible method
     if isinstance(qsim, xr.Dataset):
-        qsim = qsim.q
+        qsim = qsim.rivo
 
     if isinstance(qobs, xr.Dataset):
-        qobs = qobs.q
+        qobs = qobs.rivo
 
     # Basic error checking
     if qobs.shape[0] != qsim.shape[0]:

@@ -47,9 +47,9 @@ class HydrologicalModel(ABC):
         pass
 
     @abstractmethod
-    def get_streamflow(self, **kwargs) -> xr.Dataset:
+    def get_outputs(self, **kwargs) -> xr.Dataset:
         r"""
-        Get the simulated streamflow data from the hydrological model.
+        Get the simulated output data from the hydrological model.
 
         Parameters
         ----------
@@ -59,6 +59,6 @@ class HydrologicalModel(ABC):
         Returns
         -------
         xr.Dataset
-            Input data for the hydrological model, in xarray Dataset format.
+            Output data for the hydrological model, in xarray Dataset format.
         """
         pass
