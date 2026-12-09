@@ -18,6 +18,7 @@ def q_series():
             attrs={
                 "standard_name": "water_volume_transport_in_river_channel",
                 "units": units,
+                "description": "Streamflow",
             },
         )
 

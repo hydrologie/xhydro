@@ -256,7 +256,7 @@ class Hydrotel(HydrologicalModel):
             self.standardize_outputs(add_coords=add_coords)
 
         if return_streamflow:
-            return self.get_outputs("q")
+            return self.get_outputs("rivo")
 
     def get_inputs(self, subset_time: bool = False, return_config=False, **kwargs) -> xr.Dataset | tuple[xr.Dataset, dict]:
         r"""
@@ -317,31 +317,6 @@ class Hydrotel(HydrologicalModel):
             cfg = {k: v.strip() if isinstance(v, str) else v for k, v in cfg.items()}
             return ds, cfg
 
-    def get_streamflow(self, **kwargs) -> xr.Dataset:
-        r"""
-        Get the streamflow from the simulation.
-
-        Parameters
-        ----------
-        \*\*kwargs : dict
-            Keyword arguments to pass to :py:func:`xarray.open_dataset`.
-
-        Returns
-        -------
-        xr.Dataset
-            The streamflow file.
-        """
-        warnings.warn(
-            "The 'get_streamflow' method is deprecated and will be removed in a future version. Please use the 'get_outputs' method instead.",
-            FutureWarning,
-            stacklevel=2,
-        )
-
-        return xr.open_dataset(
-            self.simulation_dir / "resultat" / "debit_aval.nc",
-            **kwargs,
-        )
-
     def get_outputs(self, output: str, return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
         r"""
         Get the outputs of the simulation.
@@ -372,13 +347,13 @@ class Hydrotel(HydrologicalModel):
         if output == "path":
             return outdir
 
-        if output == "q":
+        if output == "rivo":
             file = list(outdir.glob("debit_aval.nc"))
             if return_paths:
                 return file
             else:
                 with xr.open_dataset(file[0], **kwargs) as ds:
-                    return ds[["q"]]
+                    return ds[["rivo"]]
         else:
             matching_files = list(outdir.glob(f"{output}.nc"))
             if return_paths:
@@ -532,7 +507,7 @@ class Hydrotel(HydrologicalModel):
             "idtroncon": "subbasin_id",
             "iduhrh": "unit_id",
             # Variables
-            "debit_aval": "q",
+            "debit_aval": "rivo",
         }
 
         for file in files:
@@ -638,11 +613,11 @@ class Hydrotel(HydrologicalModel):
         for i, row in df_sb.iterrows():
             # Find 'node_down' in 'nodes_up' (which is a list per line) and get the corresponding 'subbasin_id'
             search = df_sb[df_sb["nodes_up"].apply(lambda x, row=row: row["node_down"] in x)]
-            df_sb.at[i, "dowsub_id"] = search["subbasin_id"].values[0] if len(search) > 0 else "-1"
+            df_sb.loc[i, "dowsub_id"] = search["subbasin_id"].values[0] if len(search) > 0 else "-1"
 
             # Add the area and elevation of the subbasin from the rhhu dataframe based on the unit_id
-            df_sb.at[i, "subbasin_drainage_area"] = df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_drainage_area"].sum()
-            df_sb.at[i, "subbasin_elevation"] = np.round(
+            df_sb.loc[i, "subbasin_drainage_area"] = df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_drainage_area"].sum()
+            df_sb.loc[i, "subbasin_elevation"] = np.round(
                 (
                     df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_elevation"]
                     * df[df["unit_id"].astype(str).isin(row["rhhus"])]["unit_drainage_area"]
@@ -652,11 +627,11 @@ class Hydrotel(HydrologicalModel):
             )
 
             # Add the drainage area from the 'troncon_width_depth.csv' file based on the 'subbasin_id'
-            df_sb.at[i, "drainage_area"] = drain[drain["ID"].astype(str) == row["subbasin_id"]][" Superficie [km2]"].values[0]
+            df_sb.loc[i, "drainage_area"] = drain[drain["ID"].astype(str) == row["subbasin_id"]][" Superficie [km2]"].values[0]
 
             # Add the coordinates of the outlet of the subbasin
-            df_sb.at[i, "lon"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.x.values[0], 6)
-            df_sb.at[i, "lat"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.y.values[0], 6)
+            df_sb.loc[i, "lon"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.x.values[0], 6)
+            df_sb.loc[i, "lat"] = np.round(gdf_nodes[gdf_nodes["node_id"] == row["node_down"]].geometry.y.values[0], 6)
 
         # Add the station_id from the stats.txt file if available
         if (self.simulation_dir / "stats.txt").is_file():

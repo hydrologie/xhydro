@@ -398,7 +398,8 @@ class TestLandClassification:
             match="The provided gpd.GeoDataFrame is missing the crs attribute.",
         ):
             gdf_no_crs = gdf.copy()
-            gdf_no_crs.crs = None  # Will raise a warning. This can't be helped.
+            with pytest.warns(FutureWarning, match="Overriding the CRS of a GeoDataFrame"):
+                gdf_no_crs.crs = None
             xh.gis.watershed_properties(gdf_no_crs)
         with pytest.raises(
             TypeError,

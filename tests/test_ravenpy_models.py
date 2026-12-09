@@ -70,9 +70,9 @@ class TestRavenpyModels:
         )
 
         qsim = rpm.run()
-        assert qsim["q"].shape == (1827,)
+        assert qsim["rivo"].shape == (1827,)
         np.testing.assert_almost_equal(
-            qsim["q"].values[100:105],
+            qsim["rivo"].values[100:105],
             [0.02460463, 0.02451642, 0.02442908, 0.0243426, 0.0289188],
             decimal=5,
         )
@@ -160,9 +160,9 @@ class TestRavenpyModels:
             **cfg,
         }
         qsim = xhm.hydrological_model(model_config).run()
-        assert qsim["q"].shape == (1827,)
+        assert qsim["rivo"].shape == (1827,)
         np.testing.assert_almost_equal(
-            qsim["q"].values[100:105],
+            qsim["rivo"].values[100:105],
             [4.36429443, 4.34596289, 4.32373373, 4.30464389, 5.13941455],
             decimal=5,
         )
@@ -222,9 +222,9 @@ class TestRavenpyModels:
             global_parameter=global_parameter,
         )
         rpm.run(return_streamflow=False)
-        filename = str(rpm.get_outputs("q", return_paths=True)[0])
+        filename = str(rpm.get_outputs("rivo", return_paths=True)[0])
         shutil.move(filename, filename.replace(".nc", "a.nc"))
-        ds1 = xr.open_dataset(filename.replace(".nc", "a.nc"))[["q"]]
+        ds1 = xr.open_dataset(filename.replace(".nc", "a.nc"))[["rivo"]]
 
         # Find the executable
         path = Path(raven_hydro.__file__).parents[4] / "bin" / "raven"
@@ -299,10 +299,10 @@ class TestRavenpyModels:
             **cfg,
         ).run()
 
-        assert qsim["q"].shape == (1827,)
+        assert qsim["rivo"].shape == (1827,)
         # This should be the same as the first test with 1 station
         np.testing.assert_almost_equal(
-            qsim["q"].values[100:105],
+            qsim["rivo"].values[100:105],
             [0.02460463, 0.02451642, 0.02442908, 0.0243426, 0.0289188],
             decimal=5,
         )
@@ -325,7 +325,7 @@ class TestRavenpyModels:
 
         # This should be different
         np.testing.assert_almost_equal(
-            qsim2["q"].values[100:105],
+            qsim2["rivo"].values[100:105],
             [0.02570859, 0.0256149, 0.02552219, 0.02543046, 0.03091073],
             decimal=5,
         )
@@ -454,9 +454,9 @@ class TestRavenpyModels:
             **cfg,
         ).run()
 
-        assert qsim["q"].shape == (275,)
+        assert qsim["rivo"].shape == (275,)
         np.testing.assert_almost_equal(
-            qsim["q"].values[100:105],
+            qsim["rivo"].values[100:105],
             [0.04814, 0.02629, 0.22338, 0.65973, 0.91769],
             decimal=5,
         )
@@ -710,15 +710,15 @@ class TestDistributedRavenpy:
                 **cfg | kwargs,
             ).run()
 
-            assert "q" in qsim
+            assert "rivo" in qsim
             np.testing.assert_array_equal(qsim.time.min(), np.datetime64("2010-01-02"))
             np.testing.assert_array_equal(qsim.time.max(), np.datetime64("2010-10-05"))
 
             if output_sub is None:
                 # If no output_sub is specified, we get the total flow for all HRUs
-                assert qsim["q"].shape == (277,)
+                assert qsim["rivo"].shape == (277,)
             else:
-                assert len(qsim["q"].dims) == 2
+                assert len(qsim["rivo"].dims) == 2
                 assert len(qsim["subbasin_id"]) == 47 if output_sub == "all" else len(output_sub)
 
     @pytest.mark.parametrize("output_sub", ["qobs", None, "fail", "fail2"])
@@ -835,9 +835,9 @@ class TestDistributedRavenpy:
 
             if output_sub is None:
                 # If no output_sub is specified, we get the output from the base HRU file
-                assert qsim["q"].shape == (277,)
+                assert qsim["rivo"].shape == (277,)
             else:
-                assert len(qsim["q"].dims) == 2
+                assert len(qsim["rivo"].dims) == 2
                 prefix = "sub_" if "sub_" in qsim["subbasin_id"].values[0] else ""  # Raven 4.1+ has removed the prefix
                 np.testing.assert_array_equal(qsim["subbasin_id"].values, [f"{prefix}13", f"{prefix}17"])
 
@@ -1122,7 +1122,7 @@ class TestDistributedRavenpy:
         if has_drainage_area is False and add_coords:
             rpm.aggregate_outputs(by="subbasin", to="drainage_area")
 
-        dsq = xr.open_dataset(rpm.get_outputs("q", return_paths=True)[0])
+        dsq = xr.open_dataset(rpm.get_outputs("rivo", return_paths=True)[0])
         dshru = xr.open_dataset(rpm.get_outputs("*ByHRU", return_paths=True)[0])
         dssb = xr.open_dataset(rpm.get_outputs("*BySubbasin", return_paths=True)[0])
         dsd_files = rpm.get_outputs("*ByDrainageArea", return_paths=True)
@@ -1203,7 +1203,7 @@ class TestDistributedRavenpy:
         )
         rpm.run(overwrite=True, return_streamflow=False, time_as_starting=False)
 
-        dsq1 = xr.open_dataset(rpm.get_outputs("q", return_paths=True)[0])
+        dsq1 = xr.open_dataset(rpm.get_outputs("rivo", return_paths=True)[0])
         dshru1 = xr.open_dataset(rpm.get_outputs("*ByHRU", return_paths=True)[0])
 
         rpm2 = RavenpyModel(
@@ -1227,9 +1227,9 @@ class TestDistributedRavenpy:
         )
         rpm2.run(overwrite=True, return_streamflow=False, time_as_starting=True)
 
-        dsq2 = xr.open_dataset(rpm2.get_outputs("q", return_paths=True)[0])
+        dsq2 = xr.open_dataset(rpm2.get_outputs("rivo", return_paths=True)[0])
         dshru2 = xr.open_dataset(rpm2.get_outputs("*ByHRU", return_paths=True)[0])
 
-        np.testing.assert_allclose(dsq1["q"], dsq2["q"])
-        np.testing.assert_allclose(dsq1["q"].sel(time="2010-01-02"), dsq2["q"].sel(time="2010-01-01"))
+        np.testing.assert_allclose(dsq1["rivo"], dsq2["rivo"])
+        np.testing.assert_allclose(dsq1["rivo"].sel(time="2010-01-02"), dsq2["rivo"].sel(time="2010-01-01"))
         np.testing.assert_allclose(dshru1["Average_RAINFALL"].sel(time="2010-05-24"), dshru2["Average_RAINFALL"].sel(time="2010-05-23"))

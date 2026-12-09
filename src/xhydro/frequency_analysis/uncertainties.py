@@ -102,7 +102,7 @@ def bootstrap_dist(ds_obs: xr.Dataset, ds_params: xr.Dataset, *, n_samples: int)
     """
 
     def _calc_rvs(data, params, dist, p_names, n_samples):
-        dist_obj = xclim.indices.stats.get_dist(dist)
+        dist_obj = xclim.compute.stats.get_dist(dist)
         shape_params = [] if dist_obj.shapes is None else dist_obj.shapes.split(",")
         dist_params = shape_params + ["loc", "scale"]
         data_length = len(data)

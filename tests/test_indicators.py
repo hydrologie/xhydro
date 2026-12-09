@@ -16,7 +16,7 @@ class TestComputeVolume:
         tile = 365 if freq == "D" else 1
         da = timeseries(
             np.tile(np.arange(1, tile + 1), 3),
-            variable="q",
+            variable="rivo",
             start="2001-01-01",
             freq=freq,
         )
@@ -32,7 +32,7 @@ class TestComputeVolume:
     def test_units(self):
         da = timeseries(
             np.tile(np.arange(1, 366), 3),
-            variable="q",
+            variable="rivo",
             start="2001-01-01",
             freq="D",
         )
@@ -49,7 +49,7 @@ class TestComputeVolume:
 class TestGetYearlyOp:
     ds = timeseries(
         np.arange(1, 365 * 3 + 1),
-        variable="q",
+        variable="rivo",
         start="2001-01-01",
         freq="D",
         as_dataset=True,
@@ -57,6 +57,13 @@ class TestGetYearlyOp:
 
     @pytest.mark.parametrize("op", ["max", "min"])
     def test_get_yearly_op(self, op):
+        if op == "min":
+            input_var = "q"
+            ds = self.ds.rename({"rivo": "q"}).copy()
+        else:
+            input_var = "rivo"
+            ds = self.ds.copy()
+
         timeargs = {
             "annual": {},
             "winterdate": {"date_bounds": ["12-01", "02-28"], "freq": "YS-DEC"},
@@ -65,25 +72,25 @@ class TestGetYearlyOp:
             "summer": {"doy_bounds": [200, 300]},
         }
 
-        out = xh.indicators.get_yearly_op(self.ds, op=op, timeargs=timeargs)
-        assert all(["q" in v for v in out.data_vars])
+        out = xh.indicators.get_yearly_op(ds, op=op, input_var=input_var, timeargs=timeargs)
+        assert all([input_var in v for v in out.data_vars])
         assert len(out.data_vars) == len(timeargs)
 
         if op == "max":
             np.testing.assert_array_equal(
-                out.q_max_annual,
+                out.rivo_max_annual,
                 np.add(np.tile(365, 3), np.array([0, 365, 365 * 2])),
             )
             np.testing.assert_array_equal(
-                out.q_max_summer,
+                out.rivo_max_summer,
                 np.add(np.tile(300, 3), np.array([0, 365, 365 * 2])),
             )
             np.testing.assert_array_equal(
-                out.q_max_winterdate,
+                out.rivo_max_winterdate,
                 np.add(np.array([365 + 59, 365 + 59, 365]), np.array([0, 365, 365 * 2])),
             )
-            np.testing.assert_array_equal(out.q_max_winterdoy, out.q_max_winterdate)
-            np.testing.assert_array_equal(out.q_max_winterdjf, out.q_max_winterdate)
+            np.testing.assert_array_equal(out.rivo_max_winterdoy, out.rivo_max_winterdate)
+            np.testing.assert_array_equal(out.rivo_max_winterdjf, out.rivo_max_winterdate)
         elif op == "min":
             np.testing.assert_array_equal(
                 out.q_min_annual,
@@ -111,25 +118,25 @@ class TestGetYearlyOp:
         )
 
         np.testing.assert_array_equal(
-            out.q_max_winterdate,
+            out.rivo_max_winterdate,
             np.add(np.array([365 + 59, 365 + 59, np.nan]), np.array([0, 365, 365 * 2])),
         )
 
     def test_window(self):
         out = xh.indicators.get_yearly_op(self.ds, op="max", window=2)
 
-        assert all(["q2" in v for v in out.data_vars])
-        np.testing.assert_array_equal(out.q2_max_annual, np.array([364.5, 729.5, 1094.5]))
+        assert all(["rivo2" in v for v in out.data_vars])
+        np.testing.assert_array_equal(out.rivo2_max_annual, np.array([364.5, 729.5, 1094.5]))
 
     def test_sum(self):
         ds = timeseries(
             np.arange(1, 365 * 3 + 1),
-            variable="q",
+            variable="rivo",
             start="2001-01-01",
             freq="D",
             as_dataset=True,
         )
-        ds["volume"] = xh.indicators.compute_volume(ds.q)
+        ds["volume"] = xh.indicators.compute_volume(ds.rivo)
         ds["volume"] = ds["volume"].where(~((ds.time.dt.month == 1) & (ds.time.dt.day == 3)))
 
         timeargs = {

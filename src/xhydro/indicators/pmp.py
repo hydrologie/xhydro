@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 import xclim
+from xclim.compute.stats import fit, parametric_quantile
 from xclim.core import Quantified, calendar, units
-from xclim.indices.stats import fit, parametric_quantile
 from xscen.utils import unstack_dates
 
 
@@ -347,7 +347,8 @@ def compute_spring_and_summer_mask(
     snw.attrs.update(attrs)
     snw.attrs["units"] = "mm"
 
-    winter_start = xclim.indices.snd_season_start(snd=snw, thresh=thresh, window=window_wint_start, freq=freq)
+    with xclim.set_options(as_dataset=False, check_missing="skip"):
+        winter_start = xclim.land.snd_season_start(snd=snw, thresh=thresh, window=window_wint_start, freq=freq)
     first_day = int(winter_start.time.dt.dayofyear[0])
     if first_day < 182:
         raise NotImplementedError("Frequencies starting before July 1st are not yet supported.")
@@ -368,9 +369,10 @@ def compute_spring_and_summer_mask(
     mask = xr.where(winter_start.isnull(), np.nan, 1)
     winter_start = winter_start.where(winter_start <= first_day, 1) * mask  # Set to 1 where winter started before January 1st
 
-    winter_end = (
-        xclim.indices.snd_season_end(snd=snw, thresh=thresh, window=window_wint_end, freq=freq) - 1
-    )  # xclim gives the first day without snow, we want the last day with snow
+    with xclim.set_options(as_dataset=False, check_missing="skip"):
+        winter_end = (
+            xclim.land.snd_season_end(snd=snw, thresh=thresh, window=window_wint_end, freq=freq) - 1
+        )  # xclim gives the first day without snow, we want the last day with snow
     winter_end = winter_end.where(winter_end < first_day - 2)  # If winter never ends, xclim gives the last day of the year
 
     winter_end = winter_end.assign_coords({"year": winter_end.time.dt.year + 1})

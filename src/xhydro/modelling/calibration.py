@@ -242,12 +242,12 @@ class SpotSetup:
         else:
             # FIXME: This should be more robust, and should be able to handle other names
             if isinstance(qobs, xr.Dataset):
-                da = qobs.q
+                da = qobs.rivo
             elif isinstance(qobs, xr.DataArray):
                 da = qobs
             elif isinstance(qobs, os.PathLike):
                 with xr.open_dataset(qobs) as ds:
-                    da = ds.q
+                    da = ds.rivo
             else:
                 raise ValueError("qobs must be a NumPy array, xarray Dataset, xarray DataArray, or a path to a file.")
             da = da.squeeze()
@@ -282,7 +282,7 @@ class SpotSetup:
         qsim = hydrological_model(self.model_config).run(overwrite=True)
 
         # Return the array of values from qsim for the objective function eval.
-        return qsim["q"].values
+        return qsim["rivo"].values
 
     def evaluation(self):
         """

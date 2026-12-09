@@ -205,7 +205,7 @@ def watershed_properties(
     output_dataset["centroid_lat"] = gdf.centroid.y
 
     if unique_id is not None:
-        output_dataset.set_index(unique_id, inplace=True)
+        output_dataset = output_dataset.set_index(unique_id)
 
     if output_format in ["geopandas", "gpd.GeoDataFrame"]:
         return output_dataset
@@ -391,7 +391,6 @@ def surface_properties(
 
     catalog = pystac_client.Client.open(
         "https://planetarycomputer.microsoft.com/api/stac/v1",
-        modifier=planetary_computer.sign_inplace,
     )
 
     search = catalog.search(
@@ -400,6 +399,7 @@ def surface_properties(
     )
 
     items = list(search.items())
+    items = [planetary_computer.sign(item) for item in items]
 
     # Create a mosaic of the selected items
     epsg = ProjectionExtension.ext(items[0]).epsg
@@ -467,6 +467,7 @@ def surface_properties(
 def _merge_stac_dataset(catalog, bbox_of_interest, year, collection):
     search = catalog.search(collections=[collection], bbox=bbox_of_interest)
     items = search.item_collection()
+    items = [planetary_computer.sign(item) for item in items]
 
     # The STAC metadata contains some information we'll want to use when creating
     # our merged dataset. Get the EPSG code of the first item and the nodata value.
@@ -570,7 +571,6 @@ def land_use_classification(
     """
     catalog = pystac_client.Client.open(
         "https://planetarycomputer.microsoft.com/api/stac/v1",
-        modifier=planetary_computer.sign_inplace,
     )
     collection = catalog.get_collection(collection)
     ia = collection.item_assets
@@ -641,7 +641,6 @@ def land_use_plot(
     """
     catalog = pystac_client.Client.open(
         "https://planetarycomputer.microsoft.com/api/stac/v1",
-        modifier=planetary_computer.sign_inplace,
     )
 
     collection = catalog.get_collection(collection)

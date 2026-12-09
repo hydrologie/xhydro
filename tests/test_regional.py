@@ -198,7 +198,7 @@ def sample_data():
 def sample_dataset():
     data = np.random.rand(100, 5)
     ds = xr.Dataset({"data": (("time", "Station"), data)})
-    ds = ds.assign_coords(Station=("Station", np.arange(ds.dims["Station"])))
+    ds = ds.assign_coords(Station=("Station", np.arange(ds.sizes["Station"])))
     ds["Station"].attrs["cf_role"] = "timeseries_id"
     return ds
 
