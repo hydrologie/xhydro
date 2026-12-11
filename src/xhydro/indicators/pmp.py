@@ -1,5 +1,6 @@
 """Module to compute Probable Maximum Precipitation."""
 
+from __future__ import annotations
 import warnings
 from copy import deepcopy
 from itertools import product
@@ -11,15 +12,19 @@ import xarray as xr
 import xclim
 from xclim.compute.stats import fit, parametric_quantile
 from xclim.core import Quantified, calendar, units
+from xclim.core.units import declare_relative_units, declare_units
 from xscen.utils import unstack_dates
 
+from xhydro.utils import variable_to_attributes
 
+
+@declare_relative_units(min_prec="<da>")
 def major_precipitation_events(
     da: xr.DataArray,
     *,
     windows: list[int],
     quantile: float | None = None,
-    min_prec: str = "0 mm",
+    min_prec: Quantified = "0 mm",
 ):
     """
     Get precipitation events that exceed a given quantile for a given time step accumulation. Based on Clavet-Gaumont et al. (2017).
@@ -89,6 +94,7 @@ def _keep_highest_values(da: xr.DataArray, quantile: float) -> xr.DataArray:
     return da_highest
 
 
+@declare_units(hus="[mass]/[mass]", zg="[length]", orog="[length]")
 def precipitable_water(
     *,
     hus: xr.DataArray,
@@ -140,8 +146,6 @@ def precipitable_water(
 
     zg = units.convert_units_to(zg, "m")
     orog = units.convert_units_to(orog, "m")
-    if hus.attrs.get("units") not in ["1", "", "kg kg-1", "kg/kg"]:
-        warnings.warn("Specific humidity units does not appear to be in kg/kg. Results may be incorrect.", stacklevel=2)
 
     # Correction of the first zone above the topography to consider the correct fraction.
     da = zg - orog
@@ -172,12 +176,9 @@ def precipitable_water(
 
     # Precipitable water.
     pw = (zg_moy * hus).sum("plev")
-    pw.name = "precipitable_water"
-    pw.attrs = {
-        "long_name": "Precipitable water",
-        "description": "Precipitable water computed from the specific humidity and geopotential height.",
-        "units": "m",
-    }
+    pw.name = "prw"
+    pw.attrs = variable_to_attributes("prw") | {"units": "m"}
+    pw.attrs["description"] = pw.attrs["description"].replace(".", ", computed from the specific humidity and geopotential height.")
     pw = units.convert_units_to(pw, "mm")
 
     # Compute the precipitable water for the given window.
@@ -305,10 +306,11 @@ def precipitable_water_100y(
     return pw100_m
 
 
+@declare_relative_units(thresh="<snw>")
 def compute_spring_and_summer_mask(
     snw: xr.DataArray,
     *,
-    thresh: str = "1 cm",
+    thresh: Quantified = "1 cm",
     window_wint_start: int = 14,
     window_wint_end: int = 45,
     spr_start: int = 60,
@@ -664,6 +666,7 @@ def spatial_average_storm_configurations(da, *, radius):
     return confi_ds
 
 
+@declare_relative_units(prsn_events="<pw>", prra_events="<pw>", pr_events="<pw>", prsn_threshold="<pw>", prra_threshold="<pw>")
 def pw_snowfall(
     pw: xr.DataArray,
     *,
@@ -712,41 +715,39 @@ def pw_snowfall(
     if "window" in pw.dims and len(pw.window) != 1:
         raise ValueError("This function supports only a single time window.")
 
-    if prsn_events is None or prsn_threshold is None:
-        raise ValueError("Both 'prsn_events' and 'prsn_threshold ' must be provided.")
-
     if method in ["m1", "m3"] and (prra_events is None or prra_threshold is None):
         raise ValueError(f"'prra_events' and 'prra_threshold' are required for method '{method}'.")
 
     if method == "m3" and pr_events is None:
         raise ValueError("'pr_events' is required for method 'm3'.")
 
-    # Convert thresholds to match the data's units
-    prsn_threshold_converted = units.convert_units_to(prsn_threshold, prsn_events)
-    if method in ["m1", "m3"]:
-        rf_threshold_converted = units.convert_units_to(prra_threshold, prra_events)
+    # Convert units
+    prsn_events = units.convert_units_to(prsn_events, pw)
+    prsn_threshold = units.convert_units_to(prsn_threshold, pw)
+    if prra_events is not None:
+        prra_events = units.convert_units_to(prra_events, pw)
+        prra_threshold = units.convert_units_to(prra_threshold, pw)
+    if pr_events is not None:
+        pr_events = units.convert_units_to(pr_events, pw)
 
     if method == "m1":
-        pw_snowfall = pw.where((prra_events < rf_threshold_converted) & (prsn_events > prsn_threshold_converted))
+        pw_snowfall = pw.where((prra_events < prra_threshold) & (prsn_events > prsn_threshold))
     elif method == "m2":
-        pw_snowfall = pw.where(prsn_events > prsn_threshold_converted)
+        pw_snowfall = pw.where(prsn_events > prsn_threshold)
     elif method == "m3":
-        if prsn_events.attrs.get("units") != pr_events.attrs.get("units"):
-            raise ValueError("`prsn_events`and `pr_events` must have the same units.")
-        else:
-            pw_snowfall_m2 = pw.where(prsn_events > prsn_threshold_converted)
-            where_m3 = (prsn_events > prsn_threshold_converted) & (prra_events > rf_threshold_converted)
-            ratio_snowfall = prsn_events / pr_events
-            pw_snowfall = xr.where(where_m3, pw_snowfall_m2 * ratio_snowfall, pw_snowfall_m2)
-            pw_snowfall.attrs["units"] = pw_snowfall_m2.attrs["units"]
+        pw_snowfall_m2 = pw.where(prsn_events > prsn_threshold)
+        where_m3 = (prsn_events > prsn_threshold) & (prra_events > prra_threshold)
+        ratio_snowfall = prsn_events / pr_events
+        pw_snowfall = xr.where(where_m3, pw_snowfall_m2 * ratio_snowfall, pw_snowfall_m2)
+        pw_snowfall.attrs["units"] = pw_snowfall_m2.attrs["units"]
     else:
         raise ValueError(f"Invalid method '{method}'. Choose from ['m1', 'm2', 'm3'].")
 
-    pw_snowfall.name = "precipitable_water_snowfall"
+    pw_snowfall.name = "prwsn"
+    pw_snowfall.attrs = variable_to_attributes("prwsn") | {"units": pw_snowfall.attrs.get("units")}
     pw_snowfall.attrs["method"] = method
-    pw_snowfall.attrs["long_name"] = "Precipitable water associated with snowfall events."
-    pw_snowfall.attrs["description"] = (
-        f"Estimated precipitable water associated with snowfall events using method {method}, based on Klein et al. (2017): https://doi.org/10.1016/j.jhydrol.2016.03.031."
+    pw_snowfall.attrs["description"] = pw_snowfall.attrs["description"].replace(
+        ".", f" estimated using method {method}, based on Klein et al. (2017): https://doi.org/10.1016/j.jhydrol.2016.03.031."
     )
 
     return pw_snowfall

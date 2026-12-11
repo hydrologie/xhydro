@@ -1,0 +1,318 @@
+coordinates:
+  # Identifiers
+  # [ Drainage area --> Immediate subbasin --> Computational Units ] = subbasin_id / subbasin_id / unit_id
+  dowsub_id:
+    long_name: Downstream Basin ID
+    description: ID of the downstream subbasin in the model.
+  station_id:
+    long_name: Observation Station ID
+    description: ID of the observation stations.
+  subbasin_id:
+    long_name: Subbasin ID
+    description: Unique identifier representing a subbasin.
+  unit_id:
+    long_name_raven: HRU ID
+    long_name_hydrotel: RHHU ID
+    description_raven: Unique identifier representing each Hydrological Response Unit (HRU) in the Raven model.
+    description_hydrotel: Unique identifier representing each Relatively Homogeneous Hydrological Unit (RHHU) in the HYDROTEL model.
+
+  # Coordinates
+  lon:
+    long_name: Longitude of the watershed outlet
+    units: degrees_east
+  lat:
+    long_name: Latitude of the watershed outlet
+    units: degrees_north
+  centroid_longitude:
+    long_name: Longitude of the watershed centroid
+    units: degrees_east
+  centroid_latitude:
+    long_name: Latitude of the watershed centroid
+    units: degrees_north
+  subbasin_centroid_longitude:
+    long_name: Longitude of the subbasin centroid
+    units: degrees_east
+    description: Centroid longitude of the immediate watershed of the river segment.
+  subbasin_centroid_latitude:
+    long_name: Latitude of the subbasin centroid
+    units: degrees_north
+    description: Centroid latitude of the immediate watershed of the river segment.
+  unit_centroid_longitude:
+    long_name: Longitude of the computational unit centroid
+    units: degrees_east
+    description_raven: Centroid longitude of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Centroid longitude of the computational unit (RHHU) in the HYDROTEL model.
+  unit_centroid_latitude:
+    long_name: Latitude of the computational unit centroid
+    units: degrees_north
+    description_raven: Centroid latitude of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Centroid latitude of the computational unit (RHHU) in the HYDROTEL model.
+
+  # Other spatial attributes
+  drainage_area:
+    long_name: Drainage area of the watershed
+    units: km2
+  subbasin_drainage_area:
+    long_name: Area of the subbasin
+    units: km2
+    description: Area of the immediate watershed of the river segment.
+  unit_drainage_area:
+    long_name: Area of the computational unit
+    units: km2
+    description_raven: Area of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Area of the computational unit (RHHU) in the HYDROTEL model.
+
+  elevation:
+    long_name: Mean elevation of the drainage area
+    units: m
+  subbasin_elevation:
+    long_name: Mean elevation of the subbasin
+    units: m
+    description: Mean elevation of the immediate watershed of the river segment.
+  unit_elevation:
+    long_name: Mean elevation of the computational unit
+    units: m
+    description_raven: Mean elevation of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Mean elevation of the computational unit (RHHU) in the HYDROTEL model.
+
+  gravelius:
+    long_name: Gravelius index of the watershed
+    units: m/m
+    description: Ratio of the perimeter of the watershed to the circumference of a circle with the same area.
+  subbasin_gravelius:
+    long_name: Gravelius index of the subbasin
+    units: m/m
+    description: Ratio of the perimeter of the immediate watershed of the river segment to the circumference of a circle with the same area.
+  unit_gravelius:
+    long_name: Gravelius index of the computational unit
+    units: m/m
+    description_raven: Gravelius index of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Gravelius index of the computational unit (RHHU) in the HYDROTEL model.
+
+  perimeter:
+    long_name: Perimeter of the watershed
+    units: m
+  subbasin_perimeter:
+    long_name: Perimeter of the subbasin
+    units: m
+    description: Perimeter of the immediate watershed of the river segment.
+  unit_perimeter:
+    long_name: Perimeter of the computational unit
+    units: m
+    description_raven: Perimeter of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Perimeter of the computational unit (RHHU) in the HYDROTEL model.
+
+  slope:
+    long_name: Mean slope of the watershed
+    units: degrees
+  subbasin_slope:
+    long_name: Mean slope of the subbasin
+    units: degrees
+    description: Mean slope of the immediate watershed of the river segment.
+  unit_slope:
+    long_name: Mean slope of the computational unit
+    units: degrees
+    description_raven: Mean slope of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Mean slope of the computational unit (RHHU) in the HYDROTEL model.
+
+  aspect:
+    long_name: Aspect of the watershed
+    units: degrees
+  subbasin_aspect:
+    long_name: Aspect of the subbasin
+    units: degrees
+    description: Aspect of the immediate watershed of the river segment.
+  unit_aspect:
+    long_name: Aspect of the computational unit
+    units: degrees
+    description_raven: Aspect of the computational unit (HRU) in the Raven model.
+    description_hydrotel: Aspect of the computational unit (RHHU) in the HYDROTEL model.
+
+# Variables
+# As much as possible, these entries follow CF conventions or CMIP controlled vocabulary terms.
+# CF conventions:
+# - https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html
+# CMIP controlled vocabulary terms:
+# - https://wcrp-cmip.org/cmip-model-and-experiment-documentation/
+# - https://airtable.com/appYNLuWqAgzLbhSq/shrKcLEdssxb8Yvcp/tblL7dJkC3vl5zQLb
+
+# These will be used on top of `xclim` variables:
+# - https://github.com/Ouranosinc/xclim/blob/main/src/xclim/data/variables.yml
+
+# Each entry should include the following fields where applicable:
+# - cmip6: (bool) Indicates whether the variable is part of the CMIP6 standard.
+# - canonical_units: The units in which the variable is usually expressed.
+# - cell_methods: Description of how the variable is aggregated over time.
+# - description: A human-readable description of the variable.
+# - dimensions: A pint-compatible string describing the kind of quantity (e.g., length, time, mass).
+# - standard_name: CF standard name for the variable, if applicable.
+# - compatible_standard_names: A list of CF standard names that are compatible with this variable.
+# - long_name: A human-readable name for the variable.
+# - data_flags: A list of dictionaries describing any flags (xclim.core.dataflags) associated with the variable.
+
+# Alternatively, a 'inherited' field can be used to indicate that the variable inherits its properties from xclim.
+
+variables:
+  # Streamflow
+  rivo:
+    long_name: Streamflow
+    inherited: true
+
+  rivi:
+    canonical_units: m3 s-1
+    cell_methods: "time: mean"
+    description: The amount of water, in all phases, flowing at the inlet of the river channel and flood plain.
+    dimensions: "[length]**3/[time]"
+    standard_name: water_volume_transport_in_river_channel
+    long_name: River Inflow
+
+  qbase:
+    cmip6: False
+    canonical_units: m3 s-1
+    cell_methods: "time: mean"
+    description: Baseflow component of the streamflow.
+    dimensions: "[length]**3/[time]"
+    long_name: Baseflow Component of the Streamflow
+
+  qrunoff:
+    cmip6: False
+    canonical_units: m3 s-1
+    cell_methods: "time: mean"
+    description: Direct runoff component of the streamflow.
+    dimensions: "[length]**3/[time]"
+    long_name: Direct Runoff Component of the Streamflow
+
+  # Precipitation
+  pr:
+    long_name: Precipitation
+    inherited: true
+
+  prra:
+    long_name: Rainfall
+    inherited: true
+
+  prsn:
+    long_name: Snowfall
+    inherited: true
+
+  prras:
+    cmip6: False
+    canonical_units: kg m-2 s-1
+    cell_methods: "time: mean"
+    description: Surface rainfall flux, excluding interception by the canopy or absorption by a snowpack.
+    dimensions: "[precipitation]"
+    long_name: Effective Rainfall
+    data_flags:
+      - negative_accumulation_values:
+
+  # Snowpack-related variables
+  snw:
+    long_name: Surface Snow Amount
+    inherited: true
+
+  snm:
+    canonical_units: kg m-2 s-1
+    cell_methods: "time: mean"
+    description: Surface snow melt flux.
+    dimensions: "[mass]/([area]*[time])"
+    standard_name: surface_snow_melt_flux
+    long_name: Snow Melt
+
+  # Evapotranspiration
+  evspsbl:
+    long_name: Actual Evapotranspiration
+    inherited: true
+
+  evspsblpot:
+    long_name: Potential Evapotranspiration
+    inherited: true
+
+  # Soil moisture
+  mrsol:
+    canonical_units: kg m-2
+    cell_methods: "time: mean"
+    description: Water content of the soil layer, in all phases including ice.
+    dimensions: "[mass]/([area])"
+    standard_name: mass_content_of_water_in_soil_layer
+    long_name: Total Water Content of Soil Layer
+
+  mrsos:
+    canonical_units: kg m-2
+    cell_methods: "time: mean"
+    description: Water content of the soil surface layer, in all phases including ice.
+    dimensions: "[mass]/([area])"
+    standard_name: mass_content_of_water_in_soil_layer
+    long_name: Moisture in Upper Portion of Soil Column
+
+  # Water fluxes
+  mrro:
+    canonical_units: kg m-2 s-1
+    cell_methods: "time: mean"
+    description: Total runoff, including drainage through the base of the soil model.
+    dimensions: "[mass]/([area]*[time])"
+    standard_name: runoff_flux
+    long_name: Total Runoff
+
+  mrros:
+    canonical_units: kg m-2 s-1
+    cell_methods: "time: mean"
+    description: Surface runoff over land, excluding drainage through the base of the soil model.
+    dimensions: "[mass]/([area]*[time])"
+    standard_name: surface_runoff_flux
+    long_name: Surface Runoff
+
+  mrrob:
+    canonical_units: kg m-2 s-1
+    cell_methods: "time: mean"
+    description: Subsurface runoff.
+    dimensions: "[mass]/([area]*[time])"
+    standard_name: subsurface_runoff_flux
+    long_name: Subsurface Runoff
+
+  qgwr:
+    canonical_units: kg m-2 s-1
+    cell_methods: "time: mean"
+    description: Mass flux of water from the soil layer into ground water.
+    dimensions: "[mass]/([area]*[time])"
+    standard_name: downward_liquid_water_mass_flux_into_groundwater
+    long_name: Groundwater Recharge from Soil Layer
+
+  # Others
+  hus:
+    canonical_units: '1'
+    cell_methods: "time: mean"
+    description: Specific humidity.
+    dimensions: "[]"
+    standard_name: specific_humidity
+    long_name: Specific Humidity
+
+  zg:
+    canonical_units: m
+    cell_methods: "time: mean"
+    description: Geopotential height.
+    dimensions: "[length]"
+    standard_name: geopotential_height
+    long_name: Geopotential Height
+
+  orog:
+    canonical_units: m
+    description: Surface altitude.
+    dimensions: "[length]"
+    standard_name: surface_altitude
+    long_name: Surface Altitude
+
+  prw:
+    canonical_units: kg m-2
+    cell_methods: "time: mean"
+    description: Vertically integrated water vapor.
+    dimensions: "[mass]/([area])"
+    standard_name: atmosphere_mass_content_of_water_vapor
+    long_name: Precipitable Water
+
+  prwsn:
+    cmip6: False
+    canonical_units: kg m-2
+    cell_methods: "time: mean"
+    description: Vertically integrated water vapor for events leading to snowfall.
+    dimensions: "[mass]/([area])"
+    long_name: Precipitable Water Leading to Snowfall

@@ -50,12 +50,12 @@ class TestOptimalInterpolationIntegrationCorrectedFiles:
 
         # Test some output flow values
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=10, time=10, percentile=1).data,
             21.21767,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
             15.06389,
             1,
         )
@@ -84,12 +84,12 @@ class TestOptimalInterpolationIntegrationCorrectedFiles:
 
         # Verify results
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=10, time=10, percentile=1).data,
             21.48871,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
             14.98491,
             1,
         )
@@ -119,12 +119,12 @@ class TestOptimalInterpolationIntegrationCorrectedFiles:
 
         # Test some output flow values
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=10, time=10, percentile=1).data,
             21.21767,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
             15.06389,
             1,
         )
@@ -152,12 +152,12 @@ class TestOptimalInterpolationIntegrationCorrectedFiles:
 
         # Test some output flow values
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=160, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=160, time=10, percentile=1).data,
             32.432376,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=160, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=160, time=slice(0, 20), percentile=1).data.mean(),
             26.801498,
             1,
         )
@@ -274,12 +274,12 @@ class TestOptimalInterpolationIntegrationOriginalDEHFiles:
 
         # Test some output flow values
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=10, time=10, percentile=1).data,
             21.21767,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
             15.06389,
             1,
         )
@@ -308,12 +308,12 @@ class TestOptimalInterpolationIntegrationOriginalDEHFiles:
 
         # Verify results
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=10, time=10, percentile=1).data,
             21.48871,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
             14.98491,
             1,
         )
@@ -343,12 +343,12 @@ class TestOptimalInterpolationIntegrationOriginalDEHFiles:
 
         # Test some output flow values
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=10, percentile=1).data,
+            ds["rivo"].isel(station_id=10, time=10, percentile=1).data,
             21.21767,
             1,
         )
         np.testing.assert_almost_equal(
-            ds["q"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
+            ds["rivo"].isel(station_id=10, time=slice(0, 20), percentile=1).data.mean(),
             15.06389,
             1,
         )

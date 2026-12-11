@@ -221,10 +221,10 @@ class TestRavenpyModels:
             evaporation=self.evaporation,
             global_parameter=global_parameter,
         )
-        rpm.run(return_streamflow=False)
-        filename = str(rpm.get_outputs("rivo", return_paths=True)[0])
+        rpm.run(return_streamflow=False, alt_name_flow="Q")
+        filename = str(rpm.get_outputs("streamflow", alt_name_flow="Q", return_paths=True)[0])
         shutil.move(filename, filename.replace(".nc", "a.nc"))
-        ds1 = xr.open_dataset(filename.replace(".nc", "a.nc"))[["rivo"]]
+        ds1 = xr.open_dataset(filename.replace(".nc", "a.nc"))[["Q"]]
 
         # Find the executable
         path = Path(raven_hydro.__file__).parents[4] / "bin" / "raven"
@@ -233,7 +233,7 @@ class TestRavenpyModels:
             rpm.executable = "malicious_command"
             rpm.run(standardize=False, return_streamflow=False)
         rpm.executable = path
-        ds2 = rpm.run()
+        ds2 = rpm.run().rename({"rivo": "Q"})
 
         xr.testing.assert_equal(ds1, ds2)
 
@@ -1122,7 +1122,7 @@ class TestDistributedRavenpy:
         if has_drainage_area is False and add_coords:
             rpm.aggregate_outputs(by="subbasin", to="drainage_area")
 
-        dsq = xr.open_dataset(rpm.get_outputs("rivo", return_paths=True)[0])
+        dsq = xr.open_dataset(rpm.get_outputs("streamflow", return_paths=True)[0])
         dshru = xr.open_dataset(rpm.get_outputs("*ByHRU", return_paths=True)[0])
         dssb = xr.open_dataset(rpm.get_outputs("*BySubbasin", return_paths=True)[0])
         dsd_files = rpm.get_outputs("*ByDrainageArea", return_paths=True)
@@ -1203,7 +1203,7 @@ class TestDistributedRavenpy:
         )
         rpm.run(overwrite=True, return_streamflow=False, time_as_starting=False)
 
-        dsq1 = xr.open_dataset(rpm.get_outputs("rivo", return_paths=True)[0])
+        dsq1 = xr.open_dataset(rpm.get_outputs("streamflow", return_paths=True)[0])
         dshru1 = xr.open_dataset(rpm.get_outputs("*ByHRU", return_paths=True)[0])
 
         rpm2 = RavenpyModel(
@@ -1227,7 +1227,7 @@ class TestDistributedRavenpy:
         )
         rpm2.run(overwrite=True, return_streamflow=False, time_as_starting=True)
 
-        dsq2 = xr.open_dataset(rpm2.get_outputs("rivo", return_paths=True)[0])
+        dsq2 = xr.open_dataset(rpm2.get_outputs("streamflow", return_paths=True)[0])
         dshru2 = xr.open_dataset(rpm2.get_outputs("*ByHRU", return_paths=True)[0])
 
         np.testing.assert_allclose(dsq1["rivo"], dsq2["rivo"])

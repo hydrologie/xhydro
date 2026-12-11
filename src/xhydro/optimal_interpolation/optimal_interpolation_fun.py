@@ -530,6 +530,7 @@ def retrieve_data(
     qsim: xr.Dataset,
     station_correspondence: xr.Dataset,
     observation_stations: list,
+    streamflow_name: str = "q",
 ) -> tuple[xr.Dataset, xr.Dataset]:
     """
     Retrieve data from files to populate the Optimal Interpolation (OI) algorithm.
@@ -545,6 +546,8 @@ def retrieve_data(
     observation_stations : list
         Observed hydrometric dataset stations to be used in the optimal interpolation step,
         for contributing to the generation of the error field.
+    streamflow_name : str
+        Name of the streamflow variable in the datasets (default is "q").
 
     Returns
     -------
@@ -584,12 +587,12 @@ def retrieve_data(
         # Search for data in the Qsim file
         index_in_sim = np.where(qsim["station_id"].values == station_code.data)[0]
         sup_sim = qsim["drainage_area"].values[index_in_sim]
-        selected_flow_sim[:, i] = qsim["q"].isel(station=index_in_sim) / sup_sim
+        selected_flow_sim[:, i] = qsim[streamflow_name].isel(station=index_in_sim) / sup_sim
 
         # Get the flows from the Qsim file
         index_in_obs = np.where(qobs["station_id"] == cv_station_id)[0]
         sup_obs = qobs["drainage_area"].values[index_in_obs].squeeze()
-        selected_flow_obs[:, i] = qobs["q"].isel(station=index_in_obs) / sup_obs
+        selected_flow_obs[:, i] = qobs[streamflow_name].isel(station=index_in_obs) / sup_obs
         drainage_area[i] = sup_obs
         centroid_lon[i] = qobs["centroid_lon"][index_in_obs].values.squeeze()
         centroid_lat[i] = qobs["centroid_lat"][index_in_obs].values.squeeze()
@@ -620,13 +623,13 @@ def retrieve_data(
 
     # Now we also need to make a new dataset that contains all the simulation stations.
     all_drainage_area = qsim["drainage_area"].values
-    all_flow_sim = np.empty(qsim["q"].shape)
+    all_flow_sim = np.empty(qsim[streamflow_name].shape)
 
     if len(all_flow_sim.shape) == 1:
         all_flow_sim = all_flow_sim[:, np.newaxis]
 
     for j in range(0, len(all_drainage_area)):
-        all_flow_sim[j, :] = np.log(qsim["q"].isel(station=j).values / all_drainage_area[j])
+        all_flow_sim[j, :] = np.log(qsim[streamflow_name].isel(station=j).values / all_drainage_area[j])
     centroid_lat = qsim["lat"].values
     centroid_lon = qsim["lon"].values
 

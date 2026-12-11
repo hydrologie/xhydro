@@ -307,7 +307,7 @@ class TestHydrotel:
             assert ds.time.max().dt.strftime("%Y-%m-%d").item() == "2021-12-30"
 
         if hydrotel_executable != "command":
-            out = ht.get_outputs("rivo")
+            out = ht.get_outputs("streamflow")
             np.testing.assert_array_equal(out.time.min().dt.strftime("%Y-%m-%d").item(), date_debut)
             np.testing.assert_array_equal(out.time.max().dt.strftime("%Y-%m-%d").item(), "2021-05-30")  # The end date in Hydrotel is exclusive
 
@@ -321,29 +321,29 @@ class TestHydrotel:
         )
 
         if hydrotel_executable != "command":
-            ht.run(return_streamflow=False)
+            ht.run(return_streamflow=False, alt_name_flow="Q")
             ds_orig = None
         else:
             with ht.get_outputs("debit_aval") as ds_tmp:
                 ds_orig = deepcopy(ds_tmp)
             with pytest.warns(UserWarning, match="The RHHU properties could not be retrieved"):
                 ht.standardize_outputs()
-        ds = ht.get_outputs("rivo")
+        ds = ht.get_outputs("streamflow", alt_name_flow="Q")
 
         if ds_orig is not None:
             # To make sure the original dataset was not modified prior to standardisation
             assert list(ds_orig.data_vars) == ["debit_aval"]
             assert set(ds_orig.dims) == {"time", "troncon"}
 
-        assert list(ds.data_vars) == ["rivo"]
+        assert list(ds.data_vars) == ["Q"]
         assert set(ds.dims) == {"time", "subbasin_id"} if hydrotel_executable != "command" else {"time"}
         correct_attrs = {
             "units": "m3 s-1",
-            "description": "Simulated streamflow at the outlet of the subbasin.",
-            "standard_name": "outgoing_water_volume_transport_along_river_channel",
-            "long_name": "Simulated streamflow",
+            "description": "The amount of water, in all phases, flowing in the river channel and flood plain.",
+            "standard_name": "water_volume_transport_in_river_channel",
+            "long_name": "Streamflow",
         }
-        assert all(ds.rivo.attrs[k] == v for k, v in correct_attrs.items())
+        assert all(ds.Q.attrs[k] == v for k, v in correct_attrs.items())
 
         assert ds.attrs["HYDROTEL_version"] == "unspecified" if hydrotel_executable == "command" else hydrotel_version
         assert ds.attrs["HYDROTEL_config_version"] == "" if hydrotel_executable == "command" else "4.3.1.0000"

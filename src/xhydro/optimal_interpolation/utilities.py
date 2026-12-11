@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
+from xhydro.utils import COORDINATES, variable_to_attributes
+
 
 __all__ = [
     "plot_results",
@@ -49,7 +51,7 @@ def plot_results(kge, kge_l1o, nse, nse_l1o):
     plt.show()
 
 
-def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, percentile, discharge):
+def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, percentile, discharge, alt_name_flow="rivo"):
     """
     Write discharge data as an xarray.Dataset.
 
@@ -69,6 +71,8 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
         List of percentiles or None if not applicable.
     discharge : numpy.ndarray
         3D array of discharge data, dimensions (percentile, station, time).
+    alt_name_flow : str, default "rivo"
+        The name of the streamflow variable to use in the dataset.
 
     Returns
     -------
@@ -95,7 +99,7 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
     if percentile:
         axis_percentile = np.where(np.array(discharge.shape) == len(percentile))
         if remove_time:
-            ds["q"] = (
+            ds[alt_name_flow] = (
                 ["percentile", "station_id"],
                 np.squeeze(
                     np.transpose(
@@ -105,7 +109,7 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
                 ),
             )
         else:
-            ds["q"] = (
+            ds[alt_name_flow] = (
                 ["percentile", "station_id", "time"],
                 np.transpose(
                     discharge,
@@ -117,10 +121,10 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
 
     else:
         if remove_time:
-            ds["q"] = (["station_id"], np.squeeze(discharge))
+            ds[alt_name_flow] = (["station_id"], np.squeeze(discharge))
 
         else:
-            ds["q"] = (
+            ds[alt_name_flow] = (
                 ["station_id", "time"],
                 np.transpose(discharge, (axis_stations[0][0], axis_time[0][0])),
             )
@@ -165,34 +169,11 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
         }
         ds["time_bnds"] = (("time", "nbnds"), time_bnds)
 
-    ds["q"].attrs = {
-        "long_name": "Streamflow",
-        "standard_name": "outgoing_water_volume_transport_along_river_channel",
-        "units": "m3 s-1",
-        "cell_methods": "time: mean",
-        "coverage_content_type": "modelResult",
-    }
+    ds[alt_name_flow].attrs = variable_to_attributes("rivo")
+    ds["lat"].attrs = COORDINATES["lat"]
+    ds["lon"].attrs = COORDINATES["lon"]
 
-    ds["lat"].attrs = {
-        "long_name": "latitude_of_river_stretch_outlet",
-        "standard_name": "latitude",
-        "units": "degrees_north",
-        "axis": "Y",
-    }
-    ds["lon"].attrs = {
-        "long_name": "longitude_of_river_stretch_outlet",
-        "standard_name": "longitude",
-        "units": "degrees_east",
-        "axis": "X",
-    }
-
-    ds["drainage_area"].attrs = {
-        "long_name": "drainage_area_at_river_stretch_outlet",
-        "standard_name": "drainage_area",
-        "units": "km2",
-        "coverage_content_type": "auxiliaryInformation",
-    }
-
+    ds["drainage_area"].attrs = COORDINATES["drainage_area"] | {"units": "km2"}
     ds["station_id"].attrs = {"long_name": "Station ID", "cf_role": "timeseries_id"}
 
     return ds

@@ -28,7 +28,7 @@ from shapely import Point
 from tqdm.auto import tqdm
 from xrspatial import aspect, slope
 
-from xhydro.utils import update_history
+from xhydro.utils import COORDINATES, update_history
 
 
 logger = logging.getLogger(__name__)
@@ -188,21 +188,21 @@ def watershed_properties(
 
     # Calculate watershed properties
     output_dataset = gdf.loc[:, gdf.columns != gdf.geometry.name]
-    output_dataset["area (m2)"] = projected_gdf.area
+    output_dataset["drainage_area (m2)"] = projected_gdf.area
 
     # Compare the area calculated with the original source (using nomenclature from HydroBASINS and xdatasets; might not always work)
     if any(est in gdf.columns for est in ["Upstream Area (sq. km)", "Superficie"]):
         est = "Upstream Area (sq. km)" if "Upstream Area (sq. km)" in gdf.columns else "Superficie"
-        output_dataset["estimated_area_diff (%)"] = (output_dataset["area (m2)"] / 1e6 - gdf[est]) / gdf[est] * 100
+        output_dataset["estimated_area_diff (%)"] = (output_dataset["drainage_area (m2)"] / 1e6 - gdf[est]) / gdf[est] * 100
         if output_dataset["estimated_area_diff (%)"].abs().max() > 5:
             warnings.warn(
                 "The area calculated from your original source differs significantly from the area calculated using the projected CRS.", stacklevel=2
             )
 
     output_dataset["perimeter (m)"] = projected_gdf.length
-    output_dataset["gravelius (m/m)"] = output_dataset["perimeter (m)"] / 2 / np.sqrt(np.pi * output_dataset["area (m2)"])
-    output_dataset["centroid_lon"] = gdf.centroid.x
-    output_dataset["centroid_lat"] = gdf.centroid.y
+    output_dataset["gravelius (m/m)"] = output_dataset["perimeter (m)"] / 2 / np.sqrt(np.pi * output_dataset["drainage_area (m2)"])
+    output_dataset["centroid_longitude"] = gdf.centroid.x
+    output_dataset["centroid_latitude"] = gdf.centroid.y
 
     if unique_id is not None:
         output_dataset = output_dataset.set_index(unique_id)
@@ -213,7 +213,7 @@ def watershed_properties(
         output_dataset = output_dataset.to_xarray()
         output_dataset = output_dataset.rename(
             {
-                "area (m2)": "area",
+                "drainage_area (m2)": "drainage_area",
                 "perimeter (m)": "perimeter",
                 "gravelius (m/m)": "gravelius",
             }
@@ -224,22 +224,11 @@ def watershed_properties(
         output_dataset[unique_id].attrs["long_name"] = unique_id
         output_dataset[unique_id].attrs["cf_role"] = "timeseries_id"
 
-        output_dataset["area"].attrs = {"units": "m2", "long_name": "Drainage area"}
-        output_dataset["perimeter"].attrs = {"units": "m", "long_name": "Perimeter"}
-        output_dataset["gravelius"].attrs = {
-            "units": "m/m",
-            "long_name": "Gravelius index",
-        }
-        output_dataset["centroid_lon"].attrs = {
-            "units": "degrees_east",
-            "standard_name": "longitude",
-            "long_name": "Longitude of the centroid of the watershed",
-        }
-        output_dataset["centroid_lat"].attrs = {
-            "units": "degrees_north",
-            "standard_name": "latitude",
-            "long_name": "Latitude of the centroid of the watershed",
-        }
+        output_dataset["drainage_area"].attrs = COORDINATES["drainage_area"] | {"units": "m2"}
+        output_dataset["perimeter"].attrs = COORDINATES["perimeter"] | {"units": "m"}
+        output_dataset["gravelius"].attrs = COORDINATES["gravelius"] | {"units": "m/m"}
+        output_dataset["centroid_longitude"].attrs = COORDINATES["centroid_longitude"]
+        output_dataset["centroid_latitude"].attrs = COORDINATES["centroid_latitude"]
         if "estimated_area_diff (%)" in output_dataset:
             output_dataset = output_dataset.rename({"estimated_area_diff (%)": "estimated_area_diff"})
             output_dataset["estimated_area_diff"].attrs = {
@@ -438,13 +427,9 @@ def surface_properties(
     )
 
     # Add attributes for each variable
-    output_dataset["slope"].attrs = {"units": "degrees", "long_name": "Slope"}
-    output_dataset["aspect"].attrs = {"units": "degrees", "long_name": "Aspect"}
-    output_dataset["elevation"].attrs = {
-        "units": "m",
-        "long_name": "Elevation",
-        "standard_name": "surface_altitude",
-    }
+    output_dataset["slope"].attrs = COORDINATES["slope"]
+    output_dataset["aspect"].attrs = COORDINATES["aspect"]
+    output_dataset["elevation"].attrs = COORDINATES["elevation"] | {"units": "m"}
 
     # If unique_id is provided, use it as dimension
     if unique_id is not None:
@@ -753,9 +738,9 @@ def watershed_to_raven_hru(
     watershed = watershed.set_index(unique_id)
     out = gpd.GeoDataFrame(
         {
-            "area": wprops["area (m2)"] / 1e6,  # Convert from m2 to km2
-            "latitude": wprops["centroid_lat"],
-            "longitude": wprops["centroid_lon"],
+            "area": wprops["drainage_area (m2)"] / 1e6,  # Convert from m2 to km2
+            "latitude": wprops["centroid_latitude"],
+            "longitude": wprops["centroid_longitude"],
             "elevation": sprops["elevation"],
             "SubId": [1],  # We need to set the SubId/DowSubId for RavenPy compatibility in the case of gridded meteorological data
             "DowSubId": [-1],

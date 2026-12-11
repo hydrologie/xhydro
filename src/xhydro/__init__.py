@@ -18,8 +18,18 @@
 # limitations under the License.
 ###################################################################################
 
+# Load xHydro variables into xclim
+from pathlib import Path
+
+import yaml
+
 from . import cc, gis, indicators, modelling, utils
 
+
+with Path(Path(__file__).parent / "data" / "variables.yml").open() as f:
+    xhydro_variables = yaml.safe_load(f)
+for name, attributes in xhydro_variables["variables"].items():
+    utils.xclim_variable_injector(name, attrs=attributes)
 
 # Import top-level functions
 # TODO: Decide which functions to import at the top level
