@@ -9,7 +9,6 @@ For temporal analysis see xclim.indices._hydrology library
 
 # Import packages
 from __future__ import annotations
-import warnings
 
 import numpy as np
 import xarray as xr
@@ -24,14 +23,13 @@ from xhydro.utils import health_checks
 __all__ = ["elasticity_index", "flow_duration_curve_slope", "hurst_exp", "total_runoff_ratio"]
 
 
-@declare_units(rivo="[discharge]", q="[discharge]", pr="[precipitation]")
+@declare_units(rivo="[discharge]", pr="[precipitation]")
 def elasticity_index(
     rivo: xr.DataArray,
     pr: xr.DataArray,
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
     missing_options: dict | None = None,
-    q: xr.DataArray | None = None,
 ) -> xr.DataArray:
     """
     Elasticity index.
@@ -55,8 +53,6 @@ def elasticity_index(
         See :py:func:`xclim.core.missing` for more information.
     missing_options : dict, optional
         Dictionary of options for the missing values' method. See :py:func:`xclim.core.missing` for more information.
-    q : xr.DataArray, optional
-        Deprecated. Use `rivo` instead.
 
     Returns
     -------
@@ -75,12 +71,6 @@ def elasticity_index(
     Sankarasubramanian, A., Vogel, R. M., & Limbrunner, J. F. (2001). Climate elasticity of streamflow
     in the United States. Water Resources Research, 37(6), 1771–1781. https://doi.org/10.1029/2000WR900330
     """
-    if q is not None:
-        warnings.warn("The `q` parameter is deprecated. Use `rivo` instead.", FutureWarning, stacklevel=2)
-        if rivo is not None:
-            raise ValueError("Cannot specify both `q` and `rivo`. Use only `rivo`.")
-        rivo = q
-
     ds = xr.Dataset()  # get_yearly_op needs a Dataset input
     ds["rivo"] = rivo
     ds["rivo"].attrs["units"] = ds["rivo"].attrs.get("units", "undefined")
@@ -103,7 +93,7 @@ def elasticity_index(
         )
 
         # Year-to-year changes
-        delta_q = rivo_annual.diff(dim="time")
+        delta_rivo = rivo_annual.diff(dim="time")
         delta_p = p_annual.diff(dim="time")
 
         # Avoid division by zero
@@ -112,10 +102,12 @@ def elasticity_index(
         with xr.set_options(keep_attrs=True):
             # Relative changes
             rel_delta_p = delta_p / xr.where(p_annual == 0, epsilon, p_annual)
-            rel_delta_q = delta_q / xr.where(rivo_annual == 0, epsilon, rivo_annual)
+            rel_delta_rivo = delta_rivo / xr.where(rivo_annual == 0, epsilon, rivo_annual)
 
             # Compute yearly streamflow elasticity (not mathematically robust values)
-            yearly_elasticity = rel_delta_q["rivo_mean_annual"] / xr.where(rel_delta_p["pr_mean_annual"] == 0, epsilon, rel_delta_p["pr_mean_annual"])
+            yearly_elasticity = rel_delta_rivo["rivo_mean_annual"] / xr.where(
+                rel_delta_p["pr_mean_annual"] == 0, epsilon, rel_delta_p["pr_mean_annual"]
+            )
 
         yearly_elasticity = yearly_elasticity.expand_dims({"horizon": ["-".join(period)]})
         out.append(yearly_elasticity)
@@ -128,13 +120,12 @@ def elasticity_index(
     return xr.DataArray(ei, attrs={"units": "", "long_name": "Elasticity index"})
 
 
-@declare_units(rivo="[discharge]", q="[discharge]")
+@declare_units(rivo="[discharge]")
 def flow_duration_curve_slope(
     rivo: xr.DataArray,
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
     missing_options: dict | None = None,
-    q: xr.DataArray | None = None,
 ) -> xr.DataArray:
     """
     Calculate the slope of the flow duration curve mid-section between the 33% and 66% exceedance probabilities.
@@ -144,7 +135,7 @@ def flow_duration_curve_slope(
     Parameters
     ----------
     rivo : xarray.DataArray
-        Daily streamflow data.
+        Daily streamflow data, expected to have a discharge unit.
     periods : list of str or list of list of str, optional
         Either [start, end] or list of [start, end] of periods to be considered.
         If multiple periods are given, the output will have a `horizon` dimension.
@@ -154,8 +145,6 @@ def flow_duration_curve_slope(
         See :py:func:`xclim.core.missing` for more information.
     missing_options : dict, optional
         Dictionary of options for the missing values' method. See :py:func:`xclim.core.missing` for more information.
-    q : xarray.DataArray, optional
-        Deprecated. Use `rivo` instead.
 
     Returns
     -------
@@ -184,12 +173,6 @@ def flow_duration_curve_slope(
     Application to the NWS distributed hydrologic model. Water resources research, 44(9).
     DOI:10.1029/2007WR006716
     """
-    if q is not None:
-        warnings.warn("The `q` parameter is deprecated. Use `rivo` instead.", FutureWarning, stacklevel=2)
-        if rivo is not None:
-            raise ValueError("Cannot specify both `q` and `rivo`. Use only `rivo`.")
-        rivo = q
-
     if missing != "skip":
         # Compatibility with health_checks
         str_to_hc = {
@@ -208,10 +191,10 @@ def flow_duration_curve_slope(
     )
     out = []
     for period in periods:
-        subset_q = rivo.sel(time=slice(period[0], period[1]))
+        subset_rivo = rivo.sel(time=slice(period[0], period[1]))
         # Calculate the natural logarithm of the 33rd and 66th percentiles directly across the 'time' dimension
-        q33 = np.log(subset_q.quantile(0.33, dim="time", skipna=True))
-        q66 = np.log(subset_q.quantile(0.66, dim="time", skipna=True))
+        q33 = np.log(subset_rivo.quantile(0.33, dim="time", skipna=True))
+        q66 = np.log(subset_rivo.quantile(0.66, dim="time", skipna=True))
 
         # Calculate the slope (unitless)
         slope = (q33 - q66) / (0.33 - 0.66)
@@ -228,7 +211,7 @@ def flow_duration_curve_slope(
     return out_combined
 
 
-@declare_units(rivo="[discharge]", q="[discharge]", pr="[precipitation]", drainage_area="[area]")
+@declare_units(rivo="[discharge]", pr="[precipitation]", drainage_area="[area]")
 def total_runoff_ratio(
     rivo: xr.DataArray,
     drainage_area: xr.DataArray,
@@ -236,7 +219,6 @@ def total_runoff_ratio(
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
     missing_options: dict | None = None,
-    q: xr.DataArray | None = None,
 ) -> xr.DataArray:
     """
     Total runoff ratio.
@@ -262,8 +244,6 @@ def total_runoff_ratio(
         See :py:func:`xclim.core.missing` for more information.
     missing_options : dict, optional
         Dictionary of options for the missing values' method. See :py:func:`xclim.core.missing` for more information.
-    q : xarray.DataArray, optional
-        Deprecated. Use `rivo` instead.
 
     Returns
     -------
@@ -282,12 +262,6 @@ def total_runoff_ratio(
     ----------
     HydroBM https://hydrobm.readthedocs.io/en/latest/usage.html#benchmarks
     """
-    if q is not None:
-        warnings.warn("The `q` parameter is deprecated. Use `rivo` instead.", FutureWarning, stacklevel=2)
-        if rivo is not None:
-            raise ValueError("Cannot specify both `q` and `rivo`. Use only `rivo`.")
-        rivo = q
-
     if missing != "skip":
         # Compatibility with health_checks
         str_to_hc = {
@@ -300,7 +274,7 @@ def total_runoff_ratio(
         health_checks(rivo, missing={str_to_hc[missing]: missing_options}, raise_on="all")
 
     # Convert units
-    rivo = convert_units_to(rivo, "mm3 hr-1")
+    rivo = convert_units_to(rivo, "mm3/hr")
     drainage_area = convert_units_to(drainage_area, "mm2")
     runoff = rivo / drainage_area
     runoff.attrs["units"] = "mm h-1"
@@ -335,14 +309,13 @@ def total_runoff_ratio(
     return total_rr
 
 
-@declare_units(rivo="[discharge]", q="[discharge]")
+@declare_units(rivo="[discharge]")
 def hurst_exp(
     rivo: xr.DataArray,
     selected_low_frequecy: int = 0.01,
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
     missing_options: dict | None = None,
-    q: xr.DataArray | None = None,
 ) -> xr.DataArray:
     """
     Hurst Exponent.
@@ -353,7 +326,7 @@ def hurst_exp(
     Parameters
     ----------
     rivo : xarray.DataArray
-        Streamflow time series.
+        Streamflow in [discharge] units.
     selected_low_frequecy : int
         Near-zero frequency, can be adjusted to best represent the persistency of observed streamflow. Default is 0.01.
     periods : list of str or list of list of str, optional
@@ -365,8 +338,6 @@ def hurst_exp(
         See :py:func:`xclim.core.missing` for more information.
     missing_options : dict, optional
         Dictionary of options for the missing values' method. See :py:func:`xclim.core.missing` for more information.
-    q : xarray.DataArray, optional
-        Deprecated. Use `rivo` instead.
 
     Returns
     -------
@@ -392,12 +363,6 @@ def hurst_exp(
     Koutsoyiannis, D., and A. Montanari (2007), Statistical analysis of hydroclimatic time series:
     Uncertainty and insights, Water Resour. Res., 43, W05429, doi:10.1029/2006WR005592.
     """
-    if q is not None:
-        warnings.warn("The `q` parameter is deprecated. Use `rivo` instead.", FutureWarning, stacklevel=2)
-        if rivo is not None:
-            raise ValueError("Cannot specify both `q` and `rivo`. Use only `rivo`.")
-        rivo = q
-
     if missing != "skip":
         # Compatibility with health_checks
         str_to_hc = {
