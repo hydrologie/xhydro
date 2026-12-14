@@ -17,7 +17,8 @@ Breaking changes
 
 Bug fixes
 ^^^^^^^^^
-* Fixed an issue with the aggregation of outputs when the spatial dimension was a string coordinate instead of an integer ID. (:pull:`462`)
+* Fixed an issue with the aggregation of outputs when the spatial dimension was a string coordinate instead of an integer ID. (:pull:`462`).
+* Fixed an error in `_low_flow_rel_error` and `_high_flow_rel_error` where the order of the `qsim` and `qobs` arguments was incorrect. (:issue:`484`, :pull:`485`).
 
 Internal changes
 ^^^^^^^^^^^^^^^^
