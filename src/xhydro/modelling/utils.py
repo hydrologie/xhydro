@@ -1,19 +1,16 @@
 """Hidden utilities for HYDROTEL and RavenPy models."""
 
 import datetime as dt
-from pathlib import Path
 from typing import Literal
 
 import numpy as np
 import pandas as pd
 import xarray as xr
 import xscen as xs
-import yaml
+from xclim.core import VARIABLES
 from xclim.core.units import convert_units_to
 
-
-with Path(Path(__file__).parent / "variables.yml").open() as f:
-    VARIABLES = yaml.safe_load(f)
+from xhydro.utils import COORDINATES, variable_to_attributes
 
 
 __all__ = ["aggregate_output", "standardize_output"]
@@ -97,7 +94,7 @@ def standardize_output(ds, spatial_info: pd.DataFrame | None = None, alt_names: 
     if spatial_dim is not None and spatial_info is not None:
         df = spatial_info.drop_duplicates(spatial_dim).set_index(spatial_dim)
 
-        columns = [c for c in list(VARIABLES["coordinates"].keys()) if c in df.columns]
+        columns = [c for c in list(COORDINATES.keys()) if c in df.columns]
 
         if spatial_dim == "subbasin_id":
             if is_subbasin is False:
@@ -107,7 +104,7 @@ def standardize_output(ds, spatial_info: pd.DataFrame | None = None, alt_names: 
 
         for col in columns:
             attrs = {
-                attr: VARIABLES["coordinates"][col].get(f"{attr}_{model.lower()}", VARIABLES["coordinates"][col].get(attr, "unknown"))
+                attr: COORDINATES[col].get(f"{attr}_{model.lower()}", COORDINATES[col].get(attr, "unknown"))
                 for attr in ["description", "long_name", "units"]
             }
             attrs = {k: v for k, v in attrs.items() if v != "unknown"}
@@ -125,7 +122,7 @@ def standardize_output(ds, spatial_info: pd.DataFrame | None = None, alt_names: 
 
         # Also correct the attributes of the spatial dimension
         attrs = {
-            attr: VARIABLES["coordinates"][spatial_dim].get(f"{attr}_{model.lower()}", VARIABLES["coordinates"][spatial_dim].get(attr, "unknown"))
+            attr: COORDINATES[spatial_dim].get(f"{attr}_{model.lower()}", COORDINATES[spatial_dim].get(attr, "unknown"))
             for attr in ["description", "long_name", "units"]
         }
         attrs = {k: v for k, v in attrs.items() if v != "unknown"}
@@ -136,7 +133,7 @@ def standardize_output(ds, spatial_info: pd.DataFrame | None = None, alt_names: 
         columns = [c for c in ["elevation", "drainage_area", "centroid_longitude", "centroid_latitude"] if c in spatial_info.columns]
         for col in columns:
             attrs = {
-                attr: VARIABLES["coordinates"][col].get(f"{attr}_{model.lower()}", VARIABLES["coordinates"][col].get(attr, "unknown"))
+                attr: COORDINATES[col].get(f"{attr}_{model.lower()}", COORDINATES[col].get(attr, "unknown"))
                 for attr in ["description", "long_name", "units"]
             }
             attrs = {k: v for k, v in attrs.items() if v != "unknown"}
@@ -144,12 +141,12 @@ def standardize_output(ds, spatial_info: pd.DataFrame | None = None, alt_names: 
             ds = ds.assign_coords({col: coord})
 
     # Manage the other variables
-    controlled_vars = [v for v in ds.data_vars if v in VARIABLES["variables"]]
+    controlled_vars = [v for v in ds.data_vars if v in VARIABLES]
     for v in ds.data_vars:
         if v in controlled_vars:
-            if ds[v].attrs.get("units", "unknown") != VARIABLES["variables"][v].get("canonical_units", "unknown"):
-                ds[v] = convert_units_to(ds[v], VARIABLES["variables"][v]["canonical_units"])
-            ds[v].attrs.update({k: v for k, v in VARIABLES["variables"][v].items() if k != "canonical_units"})
+            if ds[v].attrs.get("units", "unknown") != VARIABLES[v].get("canonical_units", "unknown"):
+                ds[v] = convert_units_to(ds[v], VARIABLES[v]["canonical_units"])
+            ds[v].attrs.update(variable_to_attributes(v))
         ds[v].attrs["long_name"] = ds[v].attrs.get("long_name", "").split(" By")[0]
         if controlled_spatial is not None and spatial_dim in ds[v].dims:
             ds[v].attrs["aggregation_level"] = controlled_spatial

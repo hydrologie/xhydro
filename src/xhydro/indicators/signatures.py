@@ -6,12 +6,14 @@ Aggregated hydrological signature package for xhydro, for model evaluation.
 This signature package is useful for watershed comparisons.
 For temporal analysis see xclim.indices._hydrology library
 """
+
 # Import packages
+from __future__ import annotations
 
 import numpy as np
 import xarray as xr
 from scipy import signal, stats
-from xclim.core.units import amount2rate, convert_units_to, units2pint
+from xclim.core.units import amount2rate, convert_units_to, declare_units, units2pint
 from xscen.utils import standardize_periods
 
 from xhydro.indicators import generic
@@ -21,6 +23,7 @@ from xhydro.utils import health_checks
 __all__ = ["elasticity_index", "flow_duration_curve_slope", "hurst_exp", "total_runoff_ratio"]
 
 
+@declare_units(rivo="[discharge]", pr="[precipitation]")
 def elasticity_index(
     rivo: xr.DataArray,
     pr: xr.DataArray,
@@ -117,6 +120,7 @@ def elasticity_index(
     return xr.DataArray(ei, attrs={"units": "", "long_name": "Elasticity index"})
 
 
+@declare_units(rivo="[discharge]")
 def flow_duration_curve_slope(
     rivo: xr.DataArray,
     periods: list[str] | list[list[str]] | None = None,
@@ -207,6 +211,7 @@ def flow_duration_curve_slope(
     return out_combined
 
 
+@declare_units(rivo="[discharge]", pr="[precipitation]", drainage_area="[area]")
 def total_runoff_ratio(
     rivo: xr.DataArray,
     drainage_area: xr.DataArray,
@@ -304,6 +309,7 @@ def total_runoff_ratio(
     return total_rr
 
 
+@declare_units(rivo="[discharge]")
 def hurst_exp(
     rivo: xr.DataArray,
     selected_low_frequecy: int = 0.01,

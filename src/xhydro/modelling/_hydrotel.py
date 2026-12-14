@@ -166,6 +166,7 @@ class Hydrotel(HydrologicalModel):
         overwrite: bool = False,
         standardize: bool = True,
         add_coords: bool = True,
+        alt_name_flow: str = "rivo",
         return_streamflow: bool = True,
     ) -> str | xr.Dataset:
         """
@@ -188,6 +189,9 @@ class Hydrotel(HydrologicalModel):
             If True, standardize the output files to ensure they are in a consistent format.
         add_coords : bool
             If True, add the coordinates of the RHHUs to the output files, based on files in the HYDROTEL project folder.
+            Requires 'standardize' to be True.
+        alt_name_flow : str
+            Name of the streamflow variable in the output dataset. Default is "rivo".
             Requires 'standardize' to be True.
         return_streamflow : bool
             If True, return the simulated streamflow.
@@ -253,10 +257,10 @@ class Hydrotel(HydrologicalModel):
 
         # Standardize the outputs
         if standardize:
-            self.standardize_outputs(add_coords=add_coords)
+            self.standardize_outputs(add_coords=add_coords, alt_name_flow=alt_name_flow)
 
         if return_streamflow:
-            return self.get_outputs("rivo")
+            return self.get_outputs("streamflow")
 
     def get_inputs(self, subset_time: bool = False, return_config=False, **kwargs) -> xr.Dataset | tuple[xr.Dataset, dict]:
         r"""
@@ -317,7 +321,7 @@ class Hydrotel(HydrologicalModel):
             cfg = {k: v.strip() if isinstance(v, str) else v for k, v in cfg.items()}
             return ds, cfg
 
-    def get_outputs(self, output: str, return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
+    def get_outputs(self, output: str, alt_name_flow: str = "rivo", return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
         r"""
         Get the outputs of the simulation.
 
@@ -325,9 +329,12 @@ class Hydrotel(HydrologicalModel):
         ----------
         output : str
             "path" to return the output directory.
-            Otherwise, the name of the output to retrieve, or "q" for the streamflow.
+            Otherwise, either the name of the output to retrieve or "streamflow".
             This should match the name of the output file without the extension (e.g. "neige" for "neige.nc").
             Wildcards can be used.
+        alt_name_flow : str
+            Name of the streamflow variable in the output dataset. Default is "rivo".
+            Can be ignored if the output streamflow file was not modified.
         return_paths : bool
             If True, return the path to the output file(s) instead of the dataset. Default is False.
         \*\*kwargs : dict
@@ -347,13 +354,14 @@ class Hydrotel(HydrologicalModel):
         if output == "path":
             return outdir
 
-        if output == "rivo":
+        if output == "streamflow":
             file = list(outdir.glob("debit_aval.nc"))
             if return_paths:
                 return file
             else:
                 with xr.open_dataset(file[0], **kwargs) as ds:
-                    return ds[["rivo"]]
+                    streamflow_var = "debit_aval" if "debit_aval" in ds.data_vars else alt_name_flow
+                    return ds[[streamflow_var]]
         else:
             matching_files = list(outdir.glob(f"{output}.nc"))
             if return_paths:
@@ -454,7 +462,7 @@ class Hydrotel(HydrologicalModel):
 
                     ds_agg.to_netcdf(file_out)
 
-    def standardize_outputs(self, files: list[str] | None = None, add_coords: bool = True, **kwargs):
+    def standardize_outputs(self, files: list[str] | None = None, add_coords: bool = True, alt_name_flow: str = "rivo", **kwargs):
         r"""
         Standardize the outputs of the simulation to be more consistent with CF conventions.
 
@@ -465,6 +473,8 @@ class Hydrotel(HydrologicalModel):
             The strings can be part of the file name (e.g. "devil_aval", "neige", "debit*", etc.).
         add_coords : bool
             If True, add the coordinates of the RHHUs to the output files, based on files in the HYDROTEL project folder.
+        alt_name_flow : str
+            Name of the streamflow variable in the output dataset. Default is "rivo".
         \*\*kwargs : dict
             Keyword arguments to pass to :py:func:`xarray.open_dataset`.
 
@@ -523,6 +533,9 @@ class Hydrotel(HydrologicalModel):
                 ds.attrs["HYDROTEL_config_version"] = self.simulation_config["SIMULATION HYDROTEL VERSION"]
 
                 ds = standardize_output(ds, spatial_info=self.rhhu, alt_names=alt_names)
+
+                if "rivo" in ds.data_vars and alt_name_flow != "rivo":
+                    ds = ds.rename({"rivo": alt_name_flow})
 
                 # Save the file
                 ds.to_netcdf(file.parent / f"{file.stem}_tmp.nc")

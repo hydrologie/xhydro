@@ -67,7 +67,7 @@ class RavenpyModel(HydrologicalModel):
         If there are multiple stations, the file should contain a 'basin_id' variable that identifies the subbasin for each time series.
         If a 'station_id' variable is present, it will be used to identify the station.
     alt_name_flow : str, optional
-        Name of the streamflow variable in the observed data file. If not provided, it will be assumed to be "q".
+        Name of the streamflow variable in the observed data file. If not provided, it will be assumed to be "rivo".
     hru : gpd.GeoDataFrame | dict | os.PathLike, optional
         A GeoDataFrame, or dictionary containing the HRU properties. Only optional if the project files already exist.
         For distributed models, it should be readable by ravenpy.extractors.BasinMakerExtractor.
@@ -127,7 +127,7 @@ class RavenpyModel(HydrologicalModel):
         end_date: dt.datetime | str | None = None,
         parameters: np.ndarray | list[float] | None = None,
         qobs_file: os.PathLike | str | None = None,
-        alt_name_flow: str | None = "q",
+        alt_name_flow: str | None = "rivo",
         hru: gpd.GeoDataFrame | dict | os.PathLike | str | None = None,
         output_subbasins: Literal["all", "qobs"] | list[int] | None = None,
         minimum_reservoir_area: str | None = None,
@@ -278,7 +278,7 @@ class RavenpyModel(HydrologicalModel):
         self,
         *,
         qobs_file: os.PathLike | str | None = None,
-        alt_name_flow: str | None = "q",
+        alt_name_flow: str | None = "rivo",
         hru: gpd.GeoDataFrame | dict | os.PathLike | str | None = None,
         output_subbasins: Literal["all", "qobs"] | list[int] | None = None,
         minimum_reservoir_area: str | None = None,
@@ -566,6 +566,7 @@ class RavenpyModel(HydrologicalModel):
         standardize: bool = True,
         add_coords: bool = True,
         time_as_starting: bool = False,
+        alt_name_flow: str = "rivo",
         return_streamflow: bool = True,
     ) -> xr.Dataset | None:
         """
@@ -583,6 +584,9 @@ class RavenpyModel(HydrologicalModel):
         time_as_starting : bool
             Raven outputs time coordinates as period-ending. If `time_as_start` is True, the time axis
             will be modified to represent period-starting instead.
+            Requires 'standardize' to be True.
+        alt_name_flow : str
+            Name of the streamflow variable in the output dataset. Default is "rivo".
             Requires 'standardize' to be True.
         return_streamflow : bool
             If True, return the simulated streamflow.
@@ -620,10 +624,10 @@ class RavenpyModel(HydrologicalModel):
             )
 
         if standardize:
-            self.standardize_outputs(add_coords=add_coords, time_as_starting=time_as_starting)
+            self.standardize_outputs(add_coords=add_coords, time_as_starting=time_as_starting, alt_name_flow=alt_name_flow)
 
         if return_streamflow:
-            return self.get_outputs("rivo")
+            return self.get_outputs("streamflow")
 
     def get_inputs(self, subset_time: bool = False, **kwargs) -> xr.Dataset:
         r"""
@@ -662,7 +666,7 @@ class RavenpyModel(HydrologicalModel):
 
         return ds
 
-    def get_outputs(self, output: str, return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
+    def get_outputs(self, output: str, alt_name_flow: str = "rivo", return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
         r"""
         Return the outputs of the Raven model.
 
@@ -670,9 +674,12 @@ class RavenpyModel(HydrologicalModel):
         ----------
         output : str
             "path" to return the output directory.
-            "rivo" to only return the streamflow variable.
+            "streamflow" to only return the streamflow variable.
             Alternatively, a string matching the name of the output file to return (e.g. "Hydrographs", "Storage", "ByHRU", etc.).
             Wildcards can be used.
+        alt_name_flow : str
+            Name of the streamflow variable in the output dataset. Default is "rivo".
+            Can be ignored if the output streamflow file was not modified.
         return_paths : bool
             If True, return the path to the output file(s) instead of the dataset. Default is False.
         \*\*kwargs : dict
@@ -692,13 +699,14 @@ class RavenpyModel(HydrologicalModel):
         if output == "path":
             return outdir
 
-        if output == "rivo":
+        if output == "streamflow":
             file = list(outdir.glob(f"{self.run_name}_Hydrographs.nc"))
             if return_paths:
                 return file
             else:
                 with xr.open_dataset(file[0], **kwargs) as ds:
-                    return ds[["rivo"]]
+                    streamflow_var = "q_sim" if "q_sim" in ds.data_vars else alt_name_flow
+                    return ds[[streamflow_var]]
         else:
             matching_files = list(outdir.glob(f"{self.run_name}_{output}.nc"))
             if return_paths:
@@ -1121,7 +1129,9 @@ class RavenpyModel(HydrologicalModel):
                 for v in data_type
             ]
 
-    def standardize_outputs(self, files: list[str] | None = None, add_coords: bool = False, time_as_starting: bool = False, **kwargs):
+    def standardize_outputs(
+        self, files: list[str] | None = None, add_coords: bool = False, time_as_starting: bool = False, alt_name_flow: str = "rivo", **kwargs
+    ):
         r"""
         Standardize the outputs of the simulation to be more consistent with CF conventions.
 
@@ -1134,6 +1144,8 @@ class RavenpyModel(HydrologicalModel):
             If True, add coordinates to the output dataset based on the HRU properties.
         time_as_starting : bool
             If True, modify the time coordinates to represent period-starting instead of period-ending.
+        alt_name_flow : str
+            Name of the streamflow variable in the output dataset. Default is "rivo".
         \*\*kwargs : dict
             Keyword arguments to pass to :py:func:`xarray.open_dataset`.
 
@@ -1203,6 +1215,8 @@ class RavenpyModel(HydrologicalModel):
                     ds["time"] = ds["time"] - pd.Timedelta(freq)
 
                 ds = standardize_output(ds, spatial_info=spatial_info, alt_names=alt_names)
+                if "rivo" in ds.data_vars and alt_name_flow != "rivo":
+                    ds = ds.rename({"rivo": alt_name_flow})
 
                 # Save the file
                 ds.to_netcdf(file.parent / f"{file.stem}_tmp.nc")

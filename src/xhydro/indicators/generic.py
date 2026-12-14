@@ -1,6 +1,7 @@
 """Module to compute indicators using xclim's build_indicator_module_from_yaml."""
 
 import warnings
+from copy import deepcopy
 
 import xarray as xr
 import xclim as xc
@@ -9,6 +10,8 @@ from xclim.core.units import rate2amount
 # Special imports from xscen
 from xscen import compute_indicators
 from xscen.utils import clean_up
+
+from xhydro.utils import xclim_variable_injector
 
 
 __all__ = [
@@ -59,6 +62,7 @@ def get_yearly_op(  # noqa: C901
     *,
     input_var: str = "rivo",
     window: int = 1,
+    window_center: bool = False,
     timeargs: dict | None = None,
     missing: str = "skip",
     missing_options: dict | None = None,
@@ -78,6 +82,8 @@ def get_yearly_op(  # noqa: C901
     window : int
         Size of the rolling window. A "mean" operation is performed on the rolling window before the call to xclim.
         This parameter cannot be used with the "sum" operation.
+    window_center : bool
+        Whether the rolling window should be centered. Defaults to False.
     timeargs : dict, optional
         Dictionary of time arguments for the operation.
         Keys are the name of the period that will be added to the results (e.g. "winter", "summer", "annual").
@@ -121,21 +127,12 @@ def get_yearly_op(  # noqa: C901
 
     # Add the variable to xclim to avoid raising an error
     if input_var not in xc.core.VARIABLES:
-        attrs = {
-            "long_name": None,
-            "units": None,
-            "cell_methods": None,
-            "description": None,
-        }
-        attrs.update(ds[input_var].attrs)
-        attrs["canonical_units"] = attrs["units"]
-        attrs.pop("units")
-        xc.core.VARIABLES[input_var] = attrs
-
-    # FIXME: This should be handled by xclim once it supports rolling stats (Issue #1480)
-    # rolling window
-    if window > 1:
-        ds[input_var] = ds[input_var].rolling(dim={"time": window}, min_periods=window, center=False).mean()
+        attrs = deepcopy(ds[input_var].attrs)
+        for reqs in ["units", "description"]:
+            if reqs not in attrs.keys():
+                attrs[reqs] = None
+        attrs["canonical_units"] = attrs.pop("units")
+        xclim_variable_injector(input_var, attrs=attrs)
 
     indicators = []
     month_labels = [
@@ -193,19 +190,42 @@ def get_yearly_op(  # noqa: C901
                     stacklevel=2,
                 )
 
+        # Call xclim
         identifier = f"{input_var}{window if window > 1 else ''}_{op}_{i.lower()}"
-        ind = xc.indicators.generic.statistics.copy(
-            identifier=identifier,
-            input={"data": input_var},
-            parameters={
-                "statistic": op if op != "sum" else "integral",
-                "indexer": indexer,
-                "freq": freq,
-            },
-            missing=missing,
-            missing_options=missing_options,
-            outputs=[{"var_name": identifier}],
-        )
+        parameters = {
+            "statistic": op if op != "sum" else "integral",
+            "indexer": indexer,
+            "freq": freq,
+        }
+        if window <= 1:
+            ind = xc.indicators.generic.statistics.copy(
+                identifier=identifier,
+                input={"data": input_var},
+                parameters=parameters,
+                missing=missing,
+                missing_options=missing_options,
+                outputs=[{"var_name": identifier}],
+            )
+
+        else:
+            parameters["window"] = window
+            parameters["window_statistic"] = "mean"
+            parameters["window_center"] = window_center
+            ind = xc.core.indicator.ResamplingIndicator(
+                identifier=identifier,
+                compute=xc.compute.generic.running_statistics,
+                input={"data": input_var},
+                parameters=parameters,
+                missing=missing,
+                missing_options=missing_options,
+                outputs=[
+                    {
+                        "var_name": identifier,
+                        "long_name": "{statistic:noun} the {window}-day {window_statistic} of variable",
+                        "description": "{freq} {statistic:noun} of the {window}-day {window_statistic} of variable ({indexer}).",
+                    }
+                ],
+            )
         indicators.append((identifier, ind))
 
     # Compute the indicators

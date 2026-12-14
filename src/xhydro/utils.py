@@ -1,12 +1,120 @@
 """Utility functions for xhydro."""
 
 import datetime as dt
+import warnings
+from copy import deepcopy
 
 import xarray as xr
+import xclim as xc
 from xscen.diagnostics import health_checks
 
 
-__all__ = ["health_checks", "merge_attributes", "update_history"]
+__all__ = ["health_checks", "merge_attributes", "update_history", "variable_to_attributes", "xclim_variable_injector"]
+
+from pathlib import Path
+
+import yaml
+
+
+with Path(Path(__file__).parent / "data" / "variables.yml").open() as f:
+    xhydro_variables = yaml.safe_load(f)
+
+COORDINATES = xhydro_variables["coordinates"]
+
+
+def xclim_variable_injector(
+    name: str,
+    *,
+    attrs: dict | None = None,
+    overwrite: bool = False,
+    is_streamflow: bool = False,
+):
+    """
+    Inject a variable into xclim with the specified metadata.
+
+    Parameters
+    ----------
+    name : str
+        The name of the variable to inject.
+    attrs : dict, optional
+        A dictionary containing the variable attributes. Required, unless `is_streamflow` is True.
+        See the Notes section for the accepted fields in the `attrs` dictionary.
+    overwrite : bool, default False
+        Whether to overwrite an existing variable with the same name.
+        If `inherited` is True in the `attrs` dictionary, the variable will automatically be overridden.
+    is_streamflow : bool, default False
+        Whether the variable represents streamflow. If True, the `rivo` attributes from xclim will be used as the default metadata for the variable.
+
+    Notes
+    -----
+    CF conventions: https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html
+    CMIP controlled vocabulary terms:
+
+        - https://wcrp-cmip.org/cmip-model-and-experiment-documentation/
+        - https://airtable.com/appYNLuWqAgzLbhSq/shrKcLEdssxb8Yvcp/tblL7dJkC3vl5zQLb
+
+    The `xclim` variables:  https://github.com/Ouranosinc/xclim/blob/main/src/xclim/data/variables.yml
+
+    The following fields are accepted in the `attrs` dictionary:
+
+        - cmip6: Indicates whether the variable is part of the CMIP6 standard.
+        - canonical_units: The units in which the variable is usually expressed.
+        - cell_methods: Description of how the variable is aggregated over time.
+        - description: A human-readable description of the variable.
+        - dimensions: A pint-compatible string describing the kind of quantity (e.g., length, time, mass).
+        - standard_name: CF standard name for the variable, if applicable.
+        - compatible_standard_names: A list of CF standard names that are compatible with this variable.
+        - long_name: A human-readable name for the variable.
+        - data_flags: A list of dictionaries describing any flags (xclim.core.dataflags) associated with the variable.
+
+    A 'inherited' field can be used to indicate that the variable should inherit its properties from xclim. In this case,
+    the variable will automatically adopt the attributes defined in xclim for the corresponding variable name, except for
+    any attributes explicitly provided in the `attrs` dictionary.
+    """
+    attrs = deepcopy(attrs) or {}
+
+    if name in xc.core.VARIABLES and not any([overwrite, attrs.get("inherited", False)]):
+        warnings.warn(
+            f"Variable '{name}' already exists and will not be overwritten. Use `overwrite=True` or set `inherited=True` in `attrs` to replace it.",
+            UserWarning,
+            stacklevel=2,
+        )
+    else:
+        if is_streamflow:
+            inherited_attrs = deepcopy(xc.core.VARIABLES["rivo"])
+            attrs = inherited_attrs | attrs
+        elif attrs.get("inherited", False):
+            inherited_attrs = deepcopy(xc.core.VARIABLES[name])
+            attrs.pop("inherited")
+            attrs = inherited_attrs | attrs
+
+        # Ensure that required attributes are provided either through inheritance or explicitly
+        if any(v is None for v in (attrs.get("canonical_units"), attrs.get("description"))):
+            raise ValueError("Both `canonical_units` and `description` must be provided.")
+
+        xc.core.VARIABLES[name] = attrs
+
+
+def variable_to_attributes(
+    name: str,
+) -> dict:
+    """
+    Return the attributes dictionary for a given variable name.
+
+    Parameters
+    ----------
+    name : str
+        The name of the variable for which to retrieve attributes.
+
+    Returns
+    -------
+    dict
+        The attributes dictionary associated with the variable.
+    """
+    base_attrs = deepcopy(xc.core.VARIABLES.get(name, {}))
+    base_attrs["units"] = base_attrs.pop("canonical_units")
+    base_attrs = {k: v for k, v in base_attrs.items() if k not in ["cmip6", "dimensions", "compatible_standard_names", "data_flags"]}
+    return base_attrs
 
 
 def update_history(

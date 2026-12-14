@@ -84,14 +84,14 @@ class TestWatershedOperations:
         # Computed using EPSG:6622
         data = {
             "SubId": {0: 3, 1: 29},
-            "area (m2)": {0: 4744102.281834503, 1: 581212.0153725281},
+            "drainage_area (m2)": {0: 4744102.281834503, 1: 581212.0153725281},
             "perimeter (m)": {0: 15222.4104833989, 1: 9610.041755029599},
             "gravelius (m/m)": {0: 1.9715213066290012, 1: 3.5559287521610234},
-            "centroid_lon": {
+            "centroid_longitude": {
                 0: -74.07916869661638,
                 1: -74.69762970613249,
             },
-            "centroid_lat": {
+            "centroid_latitude": {
                 0: 45.453774218543025,
                 1: 45.68703704865826,
             },
@@ -102,11 +102,11 @@ class TestWatershedOperations:
 
     def test_watershed_properties(self, gdf, watershed_properties_data):
         _properties_name = [
-            "area (m2)",
+            "drainage_area (m2)",
             "perimeter (m)",
             "gravelius (m/m)",
-            "centroid_lon",
-            "centroid_lat",
+            "centroid_longitude",
+            "centroid_latitude",
         ]
 
         df_properties = xh.gis.watershed_properties(gdf, projected_crs=6622)
@@ -122,11 +122,11 @@ class TestWatershedOperations:
 
     def test_watershed_properties_unique_id(self, gdf, watershed_properties_data):
         _properties_name = [
-            "area (m2)",
+            "drainage_area (m2)",
             "perimeter (m)",
             "gravelius (m/m)",
-            "centroid_lon",
-            "centroid_lat",
+            "centroid_longitude",
+            "centroid_latitude",
         ]
         unique_id = "SubId"
 
@@ -143,11 +143,11 @@ class TestWatershedOperations:
 
         unique_id = "SubId" if unique_id is not None else "index"
 
-        assert ds_properties.area.attrs["units"] == "m2"
+        assert ds_properties.drainage_area.attrs["units"] == "m2"
         assert ds_properties.perimeter.attrs["units"] == "m"
         assert ds_properties.gravelius.attrs["units"] == "m/m"
-        assert ds_properties.centroid_lon.attrs["units"] == "degrees_east"
-        assert ds_properties.centroid_lat.attrs["units"] == "degrees_north"
+        assert ds_properties.centroid_longitude.attrs["units"] == "degrees_east"
+        assert ds_properties.centroid_latitude.attrs["units"] == "degrees_north"
         assert ds_properties.estimated_area_diff.attrs["units"] == "%"
         assert ds_properties.sizes == {unique_id: 2}
 
@@ -158,16 +158,16 @@ class TestWatershedOperations:
         output_dataset = output_dataset.to_xarray()
         output_dataset = output_dataset.rename(
             {
-                "area (m2)": "area",
+                "drainage_area (m2)": "drainage_area",
                 "perimeter (m)": "perimeter",
                 "gravelius (m/m)": "gravelius",
             }
         )
-        output_dataset["area"].attrs = {"units": "m2"}
+        output_dataset["drainage_area"].attrs = {"units": "m2"}
         output_dataset["perimeter"].attrs = {"units": "m"}
         output_dataset["gravelius"].attrs = {"units": "m/m"}
-        output_dataset["centroid_lon"].attrs = {"units": "degrees_east"}
-        output_dataset["centroid_lat"].attrs = {"units": "degrees_north"}
+        output_dataset["centroid_longitude"].attrs = {"units": "degrees_east"}
+        output_dataset["centroid_latitude"].attrs = {"units": "degrees_north"}
 
         xr.testing.assert_allclose(ds_properties[[v for v in output_dataset.data_vars]], output_dataset)
 

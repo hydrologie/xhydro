@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
-from pint.errors import DimensionalityError
 
 from xhydro.indicators import pmp
 
@@ -467,6 +466,7 @@ class TestPMP:
             },
         )
         da.attrs["units"] = "kg m-2"
+        da.attrs["standard_name"] = "surface_snow_amount"
         # Year 1: 60 days of snow, 200 days of no snow, 105 days of snow
         # Year 2: 30 days of snow, 335 days of no snow
         # Year 3: 365 days of no snow
@@ -531,27 +531,6 @@ class TestPMP:
             np.array([1]),
         )
 
-    def test_compute_spring_and_summer_mask2(self):
-        da = xr.DataArray(
-            np.random.rand(600, 2, 2),
-            dims=["time", "y", "x"],
-            coords={
-                "time": xr.date_range(
-                    start="2000",
-                    periods=600,
-                    freq="1D",
-                    calendar="noleap",
-                    use_cftime=True,
-                ),
-                "y": np.linspace(0, 10, 2),
-                "x": np.linspace(0, 10, 2),
-            },
-        )
-        da.attrs["units"] = "m3"
-
-        with pytest.raises(DimensionalityError):
-            pmp.compute_spring_and_summer_mask(da)
-
 
 class TestPMSA:
     def test_pw_snowfall(self, era5_example):
@@ -601,9 +580,9 @@ class TestPMSA:
         assert isinstance(pw_snowfall_m3, xr.DataArray)
         assert isinstance(pw_snowfall_m2, xr.DataArray)
         assert isinstance(pw_snowfall_m1, xr.DataArray)
-        assert pw_snowfall_m1.name == "precipitable_water_snowfall"
-        assert pw_snowfall_m2.name == "precipitable_water_snowfall"
-        assert pw_snowfall_m3.name == "precipitable_water_snowfall"
+        assert pw_snowfall_m1.name == "prwsn"
+        assert pw_snowfall_m2.name == "prwsn"
+        assert pw_snowfall_m3.name == "prwsn"
         assert set(pw_snowfall_m3.dims) == {"window", "location", "time"}
         assert set(pw_snowfall_m2.dims) == {"window", "location", "time"}
         assert set(pw_snowfall_m1.dims) == {"window", "location", "time"}

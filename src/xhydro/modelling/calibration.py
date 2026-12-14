@@ -97,7 +97,8 @@ class SpotSetup:
         within these bounds. The size must be equal to the number of parameters to calibrate.
     qobs : os.PathLike or np.ndarray or xr.Dataset or xr.DataArray
         Observed streamflow dataset (or path to it), used to compute the objective function.
-        If using a dataset, it must contain a "streamflow" variable.
+    alt_name_flow : str
+        Alternative name for the streamflow variable in the observed data.
     obj_func : str
         The objective function used for calibrating. Can be any one of these:
 
@@ -147,6 +148,7 @@ class SpotSetup:
         bounds_high: np.ndarray | list[float | int],
         bounds_low: np.ndarray | list[float | int],
         qobs: os.PathLike | np.ndarray | xr.Dataset | xr.DataArray,
+        alt_name_flow: str = "rivo",
         obj_func: str | None = None,
         take_negative: bool = False,
         mask: np.ndarray | list[float | int] | None = None,
@@ -177,7 +179,8 @@ class SpotSetup:
             within these bounds. The size must be equal to the number of parameters to calibrate.
         qobs : os.PathLike or np.ndarray or xr.Dataset or xr.DataArray
             Observed streamflow dataset (or path to it), used to compute the objective function.
-            If using a dataset, it must contain a "streamflow" variable.
+        alt_name_flow : str
+            Alternative name for the streamflow variable in the observed data.
         obj_func : str
             The objective function used for calibrating. Can be any one of these:
 
@@ -240,14 +243,13 @@ class SpotSetup:
         if isinstance(qobs, np.ndarray):
             self.qobs = qobs
         else:
-            # FIXME: This should be more robust, and should be able to handle other names
-            if isinstance(qobs, xr.Dataset):
-                da = qobs.rivo
-            elif isinstance(qobs, xr.DataArray):
+            if isinstance(qobs, xr.DataArray):
                 da = qobs
+            elif isinstance(qobs, xr.Dataset):
+                da = qobs[alt_name_flow]
             elif isinstance(qobs, os.PathLike):
                 with xr.open_dataset(qobs) as ds:
-                    da = ds.rivo
+                    da = ds[alt_name_flow]
             else:
                 raise ValueError("qobs must be a NumPy array, xarray Dataset, xarray DataArray, or a path to a file.")
             da = da.squeeze()
@@ -347,6 +349,7 @@ def perform_calibration(
     bounds_low: np.ndarray | list[float | int],
     evaluations: int,
     qobs: os.PathLike | np.ndarray | xr.Dataset | xr.DataArray,
+    alt_name_flow: str = "rivo",
     algorithm: str = "DDS",
     mask: np.ndarray | list[float | int] | None = None,
     transform: str | None = None,
@@ -402,7 +405,8 @@ def perform_calibration(
         Maximum number of model evaluations (calibration budget) to perform before stopping the calibration process.
     qobs : os.PathLike or np.ndarray or xr.Dataset or xr.DataArray
         Observed streamflow dataset (or path to it), used to compute the objective function.
-        If using a dataset, it must contain a "streamflow" variable.
+    alt_name_flow : str, optional
+        Alternative name for the streamflow variable in the observed data. Defaults to "rivo".
     algorithm : str
         The optimization algorithm to use. Currently, "DDS" and "SCEUA" are available, but more can be easily added.
     mask : np.array, optional
@@ -447,6 +451,7 @@ def perform_calibration(
     spotpy_setup = SpotSetup(
         model_config,
         qobs=qobs,
+        alt_name_flow=alt_name_flow,
         bounds_high=bounds_high,
         bounds_low=bounds_low,
         obj_func=obj_func,
