@@ -86,7 +86,7 @@ def test_obj_funcs():
     NEW TESTS HERE
     """
     objfun = get_objective_function(qobs, qsim, obj_func="high_flow_rel_error")
-    np.testing.assert_array_almost_equal(objfun, -0.05555556, 8)
+    np.testing.assert_array_almost_equal(objfun, 0.05882353, 8)
 
     objfun = get_objective_function(qobs, qsim, obj_func="kge_2021")
     np.testing.assert_array_almost_equal(objfun, 0.72698198, 8)
@@ -95,7 +95,7 @@ def test_obj_funcs():
     np.testing.assert_array_almost_equal(objfun, 0.75839477, 8)
 
     objfun = get_objective_function(qobs, qsim, obj_func="low_flow_rel_error")
-    np.testing.assert_array_almost_equal(objfun, 0.02739726, 8)
+    np.testing.assert_array_almost_equal(objfun, -0.02666667, 8)
 
     objfun = get_objective_function(qobs, qsim, obj_func="persistence_index")
     np.testing.assert_array_almost_equal(objfun, -0.3, 8)

@@ -193,12 +193,12 @@ def get_objective_function(
 
     # Transform data if needed
     if transform is not None:
-        qsim, qobs = transform_flows(qsim, qobs, transform, epsilon)
+        qsim, qobs = transform_flows(qsim=qsim, qobs=qobs, transform=transform, epsilon=epsilon)
 
     # Compute objective function by switching to the correct algorithm. Ensure
     # that the function name is the same as the obj_func tag or this will fail.
     function_call = obj_func_dict[obj_func]
-    obj_fun_val = function_call(qsim, qobs)
+    obj_fun_val = function_call(qsim=qsim, qobs=qobs)
 
     # Take the negative value of the Objective Function to return to the
     # optimizer.
