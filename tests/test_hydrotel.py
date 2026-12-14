@@ -313,6 +313,7 @@ class TestHydrotel:
 
     def test_standard(self, project_path):
         self.create_project(project_path / "fake-for-standard", debit_aval=True)
+        alt_name_flow = "Q" if hydrotel_executable != "command" else "rivo"
 
         ht = Hydrotel(
             project_dir=project_path / "fake-for-standard",
@@ -321,21 +322,21 @@ class TestHydrotel:
         )
 
         if hydrotel_executable != "command":
-            ht.run(return_streamflow=False, alt_name_flow="Q")
+            ht.run(return_streamflow=False, alt_name_flow=alt_name_flow)
             ds_orig = None
         else:
             with ht.get_outputs("debit_aval") as ds_tmp:
                 ds_orig = deepcopy(ds_tmp)
             with pytest.warns(UserWarning, match="The RHHU properties could not be retrieved"):
                 ht.standardize_outputs()
-        ds = ht.get_outputs("streamflow", alt_name_flow="Q")
+        ds = ht.get_outputs("streamflow", alt_name_flow=alt_name_flow)
 
         if ds_orig is not None:
             # To make sure the original dataset was not modified prior to standardisation
             assert list(ds_orig.data_vars) == ["debit_aval"]
             assert set(ds_orig.dims) == {"time", "troncon"}
 
-        assert list(ds.data_vars) == ["Q"]
+        assert list(ds.data_vars) == [alt_name_flow]
         assert set(ds.dims) == {"time", "subbasin_id"} if hydrotel_executable != "command" else {"time"}
         correct_attrs = {
             "units": "m3 s-1",
@@ -343,7 +344,7 @@ class TestHydrotel:
             "standard_name": "water_volume_transport_in_river_channel",
             "long_name": "Streamflow",
         }
-        assert all(ds.Q.attrs[k] == v for k, v in correct_attrs.items())
+        assert all(ds[alt_name_flow].attrs[k] == v for k, v in correct_attrs.items())
 
         assert ds.attrs["HYDROTEL_version"] == "unspecified" if hydrotel_executable == "command" else hydrotel_version
         assert ds.attrs["HYDROTEL_config_version"] == "" if hydrotel_executable == "command" else "4.3.1.0000"
