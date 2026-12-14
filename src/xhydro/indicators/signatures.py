@@ -22,7 +22,7 @@ __all__ = ["elasticity_index", "flow_duration_curve_slope", "hurst_exp", "total_
 
 
 def elasticity_index(
-    q: xr.DataArray,
+    rivo: xr.DataArray,
     pr: xr.DataArray,
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
@@ -37,7 +37,7 @@ def elasticity_index(
 
     Parameters
     ----------
-    q : xr.DataArray
+    rivo : xr.DataArray
         Daily discharge data.
     pr : xr.DataArray
         Daily precipitation data.
@@ -69,8 +69,8 @@ def elasticity_index(
     in the United States. Water Resources Research, 37(6), 1771–1781. https://doi.org/10.1029/2000WR900330
     """
     ds = xr.Dataset()  # get_yearly_op needs a Dataset input
-    ds["q"] = q
-    ds["q"].attrs["units"] = ds["q"].attrs.get("units", "undefined")
+    ds["rivo"] = rivo
+    ds["rivo"].attrs["units"] = ds["rivo"].attrs.get("units", "undefined")
     ds["pr"] = pr
     ds["pr"].attrs["units"] = ds["pr"].attrs.get("units", "undefined")
 
@@ -82,15 +82,15 @@ def elasticity_index(
         ds_subset = ds.sel(time=slice(period[0], period[1]))
 
         # Annual mean from raw data
-        q_annual = generic.get_yearly_op(
-            ds_subset, input_var="q", op="mean", timeargs={"annual": {}}, missing=missing, missing_options=missing_options
+        rivo_annual = generic.get_yearly_op(
+            ds_subset, input_var="rivo", op="mean", timeargs={"annual": {}}, missing=missing, missing_options=missing_options
         )
         p_annual = generic.get_yearly_op(
             ds_subset, input_var="pr", op="mean", timeargs={"annual": {}}, missing=missing, missing_options=missing_options
         )
 
         # Year-to-year changes
-        delta_q = q_annual.diff(dim="time")
+        delta_rivo = rivo_annual.diff(dim="time")
         delta_p = p_annual.diff(dim="time")
 
         # Avoid division by zero
@@ -99,10 +99,12 @@ def elasticity_index(
         with xr.set_options(keep_attrs=True):
             # Relative changes
             rel_delta_p = delta_p / xr.where(p_annual == 0, epsilon, p_annual)
-            rel_delta_q = delta_q / xr.where(q_annual == 0, epsilon, q_annual)
+            rel_delta_rivo = delta_rivo / xr.where(rivo_annual == 0, epsilon, rivo_annual)
 
             # Compute yearly streamflow elasticity (not mathematically robust values)
-            yearly_elasticity = rel_delta_q["q_mean_annual"] / xr.where(rel_delta_p["pr_mean_annual"] == 0, epsilon, rel_delta_p["pr_mean_annual"])
+            yearly_elasticity = rel_delta_rivo["rivo_mean_annual"] / xr.where(
+                rel_delta_p["pr_mean_annual"] == 0, epsilon, rel_delta_p["pr_mean_annual"]
+            )
 
         yearly_elasticity = yearly_elasticity.expand_dims({"horizon": ["-".join(period)]})
         out.append(yearly_elasticity)
@@ -116,7 +118,7 @@ def elasticity_index(
 
 
 def flow_duration_curve_slope(
-    q: xr.DataArray,
+    rivo: xr.DataArray,
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
     missing_options: dict | None = None,
@@ -128,7 +130,7 @@ def flow_duration_curve_slope(
 
     Parameters
     ----------
-    q : xarray.DataArray
+    rivo : xarray.DataArray
         Daily streamflow data, expected to have a discharge unit.
     periods : list of str or list of list of str, optional
         Either [start, end] or list of [start, end] of periods to be considered.
@@ -176,17 +178,19 @@ def flow_duration_curve_slope(
             "wmo": "missing_wmo",
         }
         missing_options = missing_options or {}
-        health_checks(q, missing={str_to_hc[missing]: missing_options}, raise_on="all")
+        health_checks(rivo, missing={str_to_hc[missing]: missing_options}, raise_on="all")
 
     periods = (
-        standardize_periods(periods, multiple=True) if periods is not None else [[str(int(q.time.dt.year.min())), str(int(q.time.dt.year.max()))]]
+        standardize_periods(periods, multiple=True)
+        if periods is not None
+        else [[str(int(rivo.time.dt.year.min())), str(int(rivo.time.dt.year.max()))]]
     )
     out = []
     for period in periods:
-        subset_q = q.sel(time=slice(period[0], period[1]))
+        subset_rivo = rivo.sel(time=slice(period[0], period[1]))
         # Calculate the natural logarithm of the 33rd and 66th percentiles directly across the 'time' dimension
-        q33 = np.log(subset_q.quantile(0.33, dim="time", skipna=True))
-        q66 = np.log(subset_q.quantile(0.66, dim="time", skipna=True))
+        q33 = np.log(subset_rivo.quantile(0.33, dim="time", skipna=True))
+        q66 = np.log(subset_rivo.quantile(0.66, dim="time", skipna=True))
 
         # Calculate the slope (unitless)
         slope = (q33 - q66) / (0.33 - 0.66)
@@ -204,7 +208,7 @@ def flow_duration_curve_slope(
 
 
 def total_runoff_ratio(
-    q: xr.DataArray,
+    rivo: xr.DataArray,
     drainage_area: xr.DataArray,
     pr: xr.DataArray,
     periods: list[str] | list[list[str]] | None = None,
@@ -220,7 +224,7 @@ def total_runoff_ratio(
 
     Parameters
     ----------
-    q : xarray.DataArray
+    rivo : xarray.DataArray
         Streamflow.
     drainage_area : xarray.DataArray
         Watershed.
@@ -262,12 +266,12 @@ def total_runoff_ratio(
             "wmo": "missing_wmo",
         }
         missing_options = missing_options or {}
-        health_checks(q, missing={str_to_hc[missing]: missing_options}, raise_on="all")
+        health_checks(rivo, missing={str_to_hc[missing]: missing_options}, raise_on="all")
 
     # Convert units
-    q = convert_units_to(q, "mm3/hr")
+    rivo = convert_units_to(rivo, "mm3/hr")
     drainage_area = convert_units_to(drainage_area, "mm2")
-    runoff = q / drainage_area
+    runoff = rivo / drainage_area
     runoff.attrs["units"] = "mm h-1"
 
     if units2pint(pr).dimensionality.get("[time]") == 0:
@@ -275,7 +279,9 @@ def total_runoff_ratio(
     pr = convert_units_to(pr, "mm h-1", context="hydro")
 
     periods = (
-        standardize_periods(periods, multiple=True) if periods is not None else [[str(int(q.time.dt.year.min())), str(int(q.time.dt.year.max()))]]
+        standardize_periods(periods, multiple=True)
+        if periods is not None
+        else [[str(int(rivo.time.dt.year.min())), str(int(rivo.time.dt.year.max()))]]
     )
     out = []
     for period in periods:
@@ -299,7 +305,7 @@ def total_runoff_ratio(
 
 
 def hurst_exp(
-    q: xr.DataArray,
+    rivo: xr.DataArray,
     selected_low_frequecy: int = 0.01,
     periods: list[str] | list[list[str]] | None = None,
     missing: str = "skip",
@@ -313,7 +319,7 @@ def hurst_exp(
 
     Parameters
     ----------
-    q : xarray.DataArray
+    rivo : xarray.DataArray
         Streamflow in [discharge] units.
     selected_low_frequecy : int
         Near-zero frequency, can be adjusted to best represent the persistency of observed streamflow. Default is 0.01.
@@ -360,38 +366,38 @@ def hurst_exp(
             "wmo": "missing_wmo",
         }
         missing_options = missing_options or {}
-        health_checks(q, missing={str_to_hc[missing]: missing_options}, raise_on="all")
+        health_checks(rivo, missing={str_to_hc[missing]: missing_options}, raise_on="all")
 
-    q_interp = q.interpolate_na("time")
+    rivo_interp = rivo.interpolate_na("time")
 
     # Fill leading/trailing NaNs using nearest valid neighbor
-    q_filled = q_interp.ffill("time").bfill("time")
-    q_filled = q_filled.where(np.isfinite(q_filled), np.nan)
+    rivo_filled = rivo_interp.ffill("time").bfill("time")
+    rivo_filled = rivo_filled.where(np.isfinite(rivo_filled), np.nan)
 
     # Final fill for remaining single points (if any)
-    q_filled = q_filled.interpolate_na("time")
-    q_filled = q_filled.astype(float)
+    rivo_filled = rivo_filled.interpolate_na("time")
+    rivo_filled = rivo_filled.astype(float)
 
     out = []
     periods = (
         standardize_periods(periods, multiple=True)
         if periods is not None
-        else [[str(int(q_filled.time.dt.year.min())), str(int(q_filled.time.dt.year.max()))]]
+        else [[str(int(rivo_filled.time.dt.year.min())), str(int(rivo_filled.time.dt.year.max()))]]
     )
     for period in periods:
-        subset_q = q_filled.sel(time=slice(period[0], period[1]))
+        subset_rivo = rivo_filled.sel(time=slice(period[0], period[1]))
 
         # Detrend to remove strong low-freq bias
-        q_detrended = xr.DataArray(
-            signal.detrend(subset_q),
-            coords=subset_q.coords,
-            dims=subset_q.dims,
+        rivo_detrended = xr.DataArray(
+            signal.detrend(subset_rivo),
+            coords=subset_rivo.coords,
+            dims=subset_rivo.dims,
         )
 
         # TODO: Wrap this in a apply_ufunc for performance
 
         # Compute periodogram using correct fs
-        f, pxx = signal.periodogram(q_detrended, fs=1, scaling="density")  # freq default fs = 1day
+        f, pxx = signal.periodogram(rivo_detrended, fs=1, scaling="density")  # freq default fs = 1day
 
         mask = (f > 0) & (f < f.max() * selected_low_frequecy)  # select near zero freq
 
@@ -405,7 +411,7 @@ def hurst_exp(
         beta = -slope  # slope is negative, so Beta = -slope
         h = (beta + 1) / 2
 
-        h = xr.DataArray(h, coords=subset_q.drop_vars("time").coords, dims=tuple(set(subset_q.dims) - {"time"}))
+        h = xr.DataArray(h, coords=subset_rivo.drop_vars("time").coords, dims=tuple(set(subset_rivo.dims) - {"time"}))
         h = h.expand_dims({"horizon": ["-".join(period)]})
         out.append(h)
     h_out = xr.concat(out, dim="horizon")
