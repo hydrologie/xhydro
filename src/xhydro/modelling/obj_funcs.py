@@ -527,7 +527,7 @@ def _correlation_coeff(qsim: np.ndarray, qobs: np.ndarray) -> np.ndarray:
     return np.corrcoef(qobs, qsim)[0, 1]
 
 
-def _high_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probability: int = 10) -> float:
+def _high_flow_rel_error(qsim: np.ndarray, qobs: np.ndarray, exceedance_probability: int = 10) -> float:
     """
     High Flow Relative Error.
     Relative error for observed flows that are exceeded a given percentage of the time.
@@ -725,7 +725,7 @@ def _lce(qsim: np.ndarray, qobs: np.ndarray) -> float:
     return 1 - np.sqrt((r * a - 1) ** 2 + (r / a - 1) ** 2 + (b - 1) ** 2)
 
 
-def _low_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probability: int = 90) -> float:
+def _low_flow_rel_error(qsim: np.ndarray, qobs: np.ndarray, exceedance_probability: int = 90) -> float:
     """
     Low Flow Relative Error.
     Relative error for observed flows that are exceeded 90 % of the time.
