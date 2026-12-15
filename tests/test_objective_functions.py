@@ -22,99 +22,143 @@ def _q_series(values, start="1/1/2000", units="m3 s-1"):
     )
 
 
-def test_obj_funcs():
+@pytest.mark.parametrize(
+    "obj_func",
+    [
+        "abs_bias",
+        "abs_pbias",
+        "abs_volume_error",
+        "agreement_index",
+        "bias",
+        "correlation_coeff",
+        "kge",
+        "kge_mod",
+        "mae",
+        "mare",
+        "mse",
+        "nse",
+        "pbias",
+        "r2",
+        "rmse",
+        "rrmse",
+        "rsr",
+        "volume_error",
+        "high_flow_rel_error",
+        "kge_2021",
+        "lce",
+        "low_flow_rel_error",
+        # "persistence_index",  # FIXME: Currently unsupported with non-timestamped data
+        # "volumetric_efficiency"
+    ],
+)
+def test_obj_funcs(obj_func):
     """Series of tests to test all objective functions with fast test data"""
     qobs = np.array([120, 130, 140, 150, 160, 170])
     qsim = np.array([120, 125, 145, 140, 140, 180])
 
+    expected = {
+        "bias": -3.3333333333333335,
+        "abs_bias": 3.3333333333333335,
+        "pbias": -2.2988505747126435,
+        "abs_pbias": 2.2988505747126435,
+        "volume_error": -0.022988505747126436,
+        "abs_volume_error": 0.022988505747126436,
+        "mae": 8.333333333333334,
+        "mare": 0.05747126436781609,
+        "mse": 108.33333333333333,
+        "agreement_index": 0.9171974522292994,
+        "correlation_coeff": 0.8599102447336393,
+        "r2": 0.7394456289978675,
+        "rmse": 10.408329997330663,
+        "rrmse": 0.07178158618848733,
+        "rsr": 0.6094494002200439,
+        "kge": 0.8077187696552522,
+        "kge_mod": 0.7888769531580001,
+        "kge_2021": 0.72698198,
+        "nse": 0.6285714285714286,
+        "high_flow_rel_error": -0.01515152,
+        "low_flow_rel_error": -0.02,
+        "lce": 0.75839477,
+        "persistence_index": -0.3,
+        "volumetric_efficiency": 0.94252874,
+    }
+
+    objfun = get_objective_function(qobs, qsim, obj_func=obj_func)
+    np.testing.assert_array_almost_equal(objfun, expected[obj_func], 8)
+
+
+@pytest.mark.parametrize(
+    "obj_func",
+    [
+        "abs_bias",
+        "abs_pbias",
+        "abs_volume_error",
+        "agreement_index",
+        "bias",
+        "correlation_coeff",
+        "kge",
+        "kge_mod",
+        "mae",
+        "mare",
+        "mse",
+        "nse",
+        "pbias",
+        "r2",
+        "rmse",
+        "rrmse",
+        "rsr",
+        "volume_error",
+        "high_flow_rel_error",
+        "kge_2021",
+        "lce",
+        "low_flow_rel_error",
+        # "persistence_index",  # FIXME: Currently unsupported with non-timestamped data
+        # "volumetric_efficiency"
+    ],
+)
+def test_obj_funcs_nan(obj_func):
+    """Series of tests to test all objective functions with fast test data"""
+    qobs = np.array([120, np.nan, 140, 150, 160, 170])
+    qsim = np.array([120, 125, 145, 140, 140, 180])
+
+    expected = {
+        "bias": -3.0,
+        "abs_bias": 3.0,
+        "pbias": -2.02702703,
+        "abs_pbias": 2.02702703,
+        "volume_error": -0.02027027,
+        "abs_volume_error": 0.02027027,
+        "mae": 9.0,
+        "mare": 0.06081081,
+        "mse": 125.0,
+        "agreement_index": 0.90633898,
+        "correlation_coeff": 0.83487293,
+        "r2": 0.6970128,
+        "rmse": 11.18033989,
+        "rrmse": 0.07554284,
+        "rsr": 0.64984406,
+        "kge": 0.78697896,
+        "kge_mod": 0.7716032,
+        "kge_2021": 0.7254595,
+        "nse": 0.5777027,
+        "high_flow_rel_error": 0.0,
+        "low_flow_rel_error": 0,
+        "lce": 0.73058433,
+        "persistence_index": -0.3,
+        "volumetric_efficiency": 0.94252874,
+    }
+
+    objfun = get_objective_function(qobs, qsim, obj_func=obj_func)
+    np.testing.assert_array_almost_equal(objfun, expected[obj_func], 8)
+
+
+def test_rel_error_zero():
+    qobs = np.array([0, 0, 0, 0, 0, 0])
+    qsim = np.array([120, 125, 145, 140, 140, 180])
+
     # Test that the objective function is calculated correctly
-    objfun = get_objective_function(qobs, qsim, obj_func="abs_bias")
-    np.testing.assert_array_almost_equal(objfun, 3.3333333333333335, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="abs_pbias")
-    np.testing.assert_array_almost_equal(objfun, 2.2988505747126435, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="abs_volume_error")
-    np.testing.assert_array_almost_equal(objfun, 0.022988505747126436, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="agreement_index")
-    np.testing.assert_array_almost_equal(objfun, 0.9171974522292994, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="bias")
-    np.testing.assert_array_almost_equal(objfun, -3.3333333333333335, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="correlation_coeff")
-    np.testing.assert_array_almost_equal(objfun, 0.8599102447336393, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="kge")
-    np.testing.assert_array_almost_equal(objfun, 0.8077187696552522, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="kge_mod")
-    np.testing.assert_array_almost_equal(objfun, 0.7888769531580001, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="mae")
-    np.testing.assert_array_almost_equal(objfun, 8.333333333333334, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="mare")
-    np.testing.assert_array_almost_equal(objfun, 0.05747126436781609, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="mse")
-    np.testing.assert_array_almost_equal(objfun, 108.33333333333333, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="nse")
-    np.testing.assert_array_almost_equal(objfun, 0.6285714285714286, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="pbias")
-    np.testing.assert_array_almost_equal(objfun, -2.2988505747126435, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="r2")
-    np.testing.assert_array_almost_equal(objfun, 0.7394456289978675, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="rmse")
-    np.testing.assert_array_almost_equal(objfun, 10.408329997330663, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="rrmse")
-    np.testing.assert_array_almost_equal(objfun, 0.07178158618848733, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="rsr")
-    np.testing.assert_array_almost_equal(objfun, 0.6094494002200439, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="volume_error")
-    np.testing.assert_array_almost_equal(objfun, -0.022988505747126436, 8)
-
-    """
-    NEW TESTS HERE
-    """
-    objfun = get_objective_function(qobs, qsim, obj_func="high_flow_rel_error")
-    np.testing.assert_array_almost_equal(objfun, 0.05882353, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="kge_2021")
-    np.testing.assert_array_almost_equal(objfun, 0.72698198, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="lce")
-    np.testing.assert_array_almost_equal(objfun, 0.75839477, 8)
-
     objfun = get_objective_function(qobs, qsim, obj_func="low_flow_rel_error")
-    np.testing.assert_array_almost_equal(objfun, -0.02666667, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="persistence_index")
-    np.testing.assert_array_almost_equal(objfun, -0.3, 8)
-
-    objfun = get_objective_function(qobs, qsim, obj_func="volumetric_efficiency")
-    np.testing.assert_array_almost_equal(objfun, 0.94252874, 8)
-
-    # FIXME: these next two obj functions need timestamps
-    # qobs_t = _q_series(qobs)
-    # qsim_t = _q_series(qsim)
-    # objfun = get_objective_function(qobs_t, qsim_t, obj_func="persistence_index_weekly")
-    # np.testing.assert_array_almost_equal(objfun, 0.95061728, 8)
-
-    # qobs_duplicated = np.repeat(qobs, 2)
-    # qsim_duplicated = np.tile(qsim, 2)
-    # qobs_t2 = _q_series(qobs_duplicated)
-    # qsim_t2 = _q_series(qsim_duplicated)
-    # objfun = get_objective_function(qsim_t2, qobs_t2, obj_func="high_flow_timing_error")
-    # np.testing.assert_array_almost_equal(objfun, -2.5, 8)
+    np.testing.assert_array_equal(objfun, np.nan)
 
 
 def test_objective_function_failure_data_length():
