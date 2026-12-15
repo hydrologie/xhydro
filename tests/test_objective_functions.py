@@ -193,7 +193,7 @@ def test_objective_function_failure_unknown_objfun():
     Test for the objective function calculation failure mode:
     Objective function is unknown
     """
-    with pytest.raises(ValueError):
+    with pytest.raises(NotImplementedError):
         get_objective_function(
             np.array([100, 100, 100]),
             np.array([100, 110, 120]),
