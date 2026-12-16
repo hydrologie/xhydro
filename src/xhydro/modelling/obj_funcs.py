@@ -576,6 +576,7 @@ def _high_flow_rel_error(qsim: np.ndarray, qobs: np.ndarray, exceedance_probabil
 
     Notes
     -----
+    A value of zero indicates perfect agreement. Positive values indicate overestimation of high flows. Negative values indicate underestimation.
     High Flow Relative Error should AIM TO BE ZERO, therefore it cannot be used for optimization
 
     References
@@ -761,12 +762,16 @@ def _low_flow_rel_error(qsim: np.ndarray, qobs: np.ndarray, exceedance_probabili
     Returns
     -------
     float:
-        Relative error in flow that is exceeded the specified percentage of the time.
+        Relative error in flow that is exceeded a given percentage of the time.
 
     Notes
     -----
+    A value of zero indicates perfect agreement. Positive values indicate overestimation of low flows. Negative values indicate underestimation.
     Low Flow Relative Error should AIM TO BE ZERO, therefore it cannot be used for optimization
-    ref : Sauquet, E., Evin, G., Siauve, S., Aissat, R., Arnaud, P., Bérel, M., ... & Vidal, J. P. (2025).
+
+    References
+    ----------
+    Sauquet, E., Evin, G., Siauve, S., Aissat, R., Arnaud, P., Bérel, M., ... & Vidal, J. P. (2025).
     A large transient multi-scenario multi-model ensemble of future streamflow and groundwater projections in France.
     EGUsphere, 2025, 1-41.
 
