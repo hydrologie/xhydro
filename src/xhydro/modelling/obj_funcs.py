@@ -178,10 +178,11 @@ def get_objective_function(
         raise NotImplementedError("Selected objective function is currently not implemented.")
 
     # Ensure there are no NaNs in the dataset
+    nan_mask = ~(np.isnan(qobs) | np.isnan(qsim))
     if mask is not None:
-        mask = mask[~np.isnan(qobs)]
-    qsim = qsim[~np.isnan(qobs)]
-    qobs = qobs[~np.isnan(qobs)]
+        mask = mask[nan_mask]
+    qsim = qsim[nan_mask]
+    qobs = qobs[nan_mask]
 
     # Apply mask before transform
     if mask is not None:

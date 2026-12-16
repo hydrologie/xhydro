@@ -118,32 +118,32 @@ def test_obj_funcs(obj_func):
 )
 def test_obj_funcs_nan(obj_func):
     """Series of tests to test all objective functions with fast test data"""
-    qobs = np.array([120, np.nan, 140, 150, 160, 170])
-    qsim = np.array([120, 125, 145, 140, 140, 180])
+    qobs = np.array([120, np.nan, 140, 150, 160, 17000])
+    qsim = np.array([120, 12500, 145, 140, 140, np.nan])
 
     expected = {
-        "bias": -3.0,
-        "abs_bias": 3.0,
-        "pbias": -2.02702703,
-        "abs_pbias": 2.02702703,
-        "volume_error": -0.02027027,
-        "abs_volume_error": 0.02027027,
-        "mae": 9.0,
-        "mare": 0.06081081,
-        "mse": 125.0,
-        "agreement_index": 0.90633898,
-        "correlation_coeff": 0.83487293,
-        "r2": 0.6970128,
-        "rmse": 11.18033989,
-        "rrmse": 0.07554284,
-        "rsr": 0.64984406,
-        "kge": 0.78697896,
-        "kge_mod": 0.7716032,
-        "kge_2021": 0.7254595,
-        "nse": 0.5777027,
-        "high_flow_rel_error": 0.0,
+        "bias": -6.25,
+        "abs_bias": 6.25,
+        "pbias": -4.38596491,
+        "abs_pbias": 4.38596491,
+        "volume_error": -0.04385965,
+        "abs_volume_error": 0.04385965,
+        "mae": 8.75,
+        "mare": 0.06140351,
+        "mse": 131.25,
+        "agreement_index": 0.79411765,
+        "correlation_coeff": 0.77020798,
+        "r2": 0.59322034,
+        "rmse": 11.45643924,
+        "rrmse": 0.08039606,
+        "rsr": 0.77459667,
+        "kge": 0.5783295,
+        "kge_mod": 0.6027613,
+        "kge_2021": 0.4046398,
+        "nse": 0.4,
+        "high_flow_rel_error": -0.08598726,
         "low_flow_rel_error": 0,
-        "lce": 0.73058433,
+        "lce": 0.46457139,
         "persistence_index": -0.3,
         "volumetric_efficiency": 0.94252874,
     }
