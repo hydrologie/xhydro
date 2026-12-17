@@ -175,15 +175,14 @@ def get_objective_function(
 
     # Check that the objective function is in the list of available methods
     if obj_func not in obj_func_dict:
-        raise ValueError(
-            "Selected objective function is currently unavailable. " + "Consider contributing to our project at: " + "github.com/hydrologie/xhydro"
-        )
+        raise NotImplementedError("Selected objective function is currently not implemented.")
 
     # Ensure there are no NaNs in the dataset
+    nan_mask = ~(np.isnan(qobs) | np.isnan(qsim))
     if mask is not None:
-        mask = mask[~np.isnan(qobs)]
-    qsim = qsim[~np.isnan(qobs)]
-    qobs = qobs[~np.isnan(qobs)]
+        mask = mask[nan_mask]
+    qsim = qsim[nan_mask]
+    qobs = qobs[nan_mask]
 
     # Apply mask before transform
     if mask is not None:
@@ -193,12 +192,12 @@ def get_objective_function(
 
     # Transform data if needed
     if transform is not None:
-        qsim, qobs = transform_flows(qsim, qobs, transform, epsilon)
+        qsim, qobs = transform_flows(qsim=qsim, qobs=qobs, transform=transform, epsilon=epsilon)
 
     # Compute objective function by switching to the correct algorithm. Ensure
     # that the function name is the same as the obj_func tag or this will fail.
     function_call = obj_func_dict[obj_func]
-    obj_fun_val = function_call(qsim, qobs)
+    obj_fun_val = function_call(qsim=qsim, qobs=qobs)
 
     # Take the negative value of the Objective Function to return to the
     # optimizer.
@@ -527,7 +526,36 @@ def _correlation_coeff(qsim: np.ndarray, qobs: np.ndarray) -> np.ndarray:
     return np.corrcoef(qobs, qsim)[0, 1]
 
 
-def _high_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probability: int = 10) -> float:
+def _compute_rel_error_exceedance(qsim: np.ndarray, qobs: np.ndarray, exceedance_probability: int) -> float:
+    """
+    Compute the relative error for a given exceedance probability.
+
+    Parameters
+    ----------
+    qsim : np.array
+        Daily Simulated streamflow data.
+    qobs : np.array
+        Daily Observed streamflow data.
+    exceedance_probability : int
+        The exceedance probability.
+
+    Returns
+    -------
+    float:
+        Relative error in flow that is exceeded a given percentage of the time.
+    """
+    percentile = 100 - exceedance_probability
+    qobs_low = np.nanpercentile(qobs, percentile)
+    qsim_low = np.nanpercentile(qsim, percentile)
+
+    # Replace qobs_low = 0 with NaN to avoid division by zero
+    if qobs_low == 0:
+        qobs_low = np.nan
+
+    return float((qsim_low - qobs_low) / qobs_low)
+
+
+def _high_flow_rel_error(qsim: np.ndarray, qobs: np.ndarray, exceedance_probability: int = 10) -> float:
     """
     High Flow Relative Error.
     Relative error for observed flows that are exceeded a given percentage of the time.
@@ -539,7 +567,7 @@ def _high_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probabil
     qobs : np.array
         Daily Observed streamflow data.
     exceedance_probability : int
-        exceedance_probability for high flows, default is 10%.
+        Exceedance probability for high flows, default is 10%.
 
     Returns
     -------
@@ -548,6 +576,7 @@ def _high_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probabil
 
     Notes
     -----
+    A value of zero indicates perfect agreement. Positive values indicate overestimation of high flows. Negative values indicate underestimation.
     High Flow Relative Error should AIM TO BE ZERO, therefore it cannot be used for optimization
 
     References
@@ -556,17 +585,8 @@ def _high_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probabil
     A large transient multi-scenario multi-model ensemble of future streamflow and groundwater projections in France.
     EGUsphere, 2025, 1-41.
 
-
     """
-    thresh = np.nanpercentile(qobs, 100 - exceedance_probability)
-
-    # Select only high flow time steps
-    mask = qobs >= thresh
-
-    qobs_high = qobs[mask]
-    qsim_high = qsim[mask]
-
-    return ((qsim_high - qobs_high).sum() / qobs_high.sum()).item()
+    return _compute_rel_error_exceedance(qsim=qsim, qobs=qobs, exceedance_probability=exceedance_probability)
 
 
 def _kge(qsim: np.ndarray, qobs: np.ndarray) -> float:
@@ -725,10 +745,10 @@ def _lce(qsim: np.ndarray, qobs: np.ndarray) -> float:
     return 1 - np.sqrt((r * a - 1) ** 2 + (r / a - 1) ** 2 + (b - 1) ** 2)
 
 
-def _low_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probability: int = 90) -> float:
+def _low_flow_rel_error(qsim: np.ndarray, qobs: np.ndarray, exceedance_probability: int = 90) -> float:
     """
     Low Flow Relative Error.
-    Relative error for observed flows that are exceeded 90 % of the time.
+    Relative error for observed flows that are exceeded a given percentage of the time.
 
     Parameters
     ----------
@@ -737,28 +757,26 @@ def _low_flow_rel_error(qobs: np.ndarray, qsim: np.ndarray, exceedance_probabili
     qobs : np.array
         Daily Observed streamflow data.
     exceedance_probability : int
-        exceedance_probability for low flows, default is 90%.
+        Exceedance probability for low flows, default is 90%.
 
     Returns
     -------
     float:
-        Relative error in flow that is exceeded 90 % of the time.
+        Relative error in flow that is exceeded a given percentage of the time.
 
     Notes
     -----
+    A value of zero indicates perfect agreement. Positive values indicate overestimation of low flows. Negative values indicate underestimation.
     Low Flow Relative Error should AIM TO BE ZERO, therefore it cannot be used for optimization
-    ref : Sauquet, E., Evin, G., Siauve, S., Aissat, R., Arnaud, P., Bérel, M., ... & Vidal, J. P. (2025).
+
+    References
+    ----------
+    Sauquet, E., Evin, G., Siauve, S., Aissat, R., Arnaud, P., Bérel, M., ... & Vidal, J. P. (2025).
     A large transient multi-scenario multi-model ensemble of future streamflow and groundwater projections in France.
     EGUsphere, 2025, 1-41.
 
     """
-    threshold = np.nanpercentile(qobs, 100 - exceedance_probability)
-    mask = qobs >= threshold
-
-    qsim_low = qsim[mask]
-    qobs_low = qobs[mask]
-
-    return float(np.nansum(qsim_low - qobs_low) / np.nansum(qobs_low))
+    return _compute_rel_error_exceedance(qsim=qsim, qobs=qobs, exceedance_probability=exceedance_probability)
 
 
 def _mae(qsim: np.ndarray, qobs: np.ndarray):
