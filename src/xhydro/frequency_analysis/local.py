@@ -5,7 +5,7 @@ import datetime
 import numpy as np
 import statsmodels
 import xarray as xr
-import xclim.indices.stats
+import xclim.compute.stats
 from scipy.stats.mstats import plotting_positions
 from statsmodels.tools import eval_measures
 from xscen.utils import standardize_periods
@@ -69,7 +69,7 @@ def fit(
             p = []
             for d in distributions:
                 p.append(  # noqa: PERF401
-                    xclim.indices.stats.fit(ds_subset[v].chunk({"time": -1}), dist=d, method=method)
+                    xclim.compute.stats.fit(ds_subset[v].chunk({"time": -1}), dist=d, method=method)
                     .assign_coords(scipy_dist=d)
                     .expand_dims("scipy_dist")
                 )
@@ -140,14 +140,14 @@ def parametric_quantiles(
     for v in p.data_vars:
         quantiles = []
         for d in distributions:
-            dist_obj = xclim.indices.stats.get_dist(d)
+            dist_obj = xclim.compute.stats.get_dist(d)
             shape_params = [] if dist_obj.shapes is None else dist_obj.shapes.split(",")
             dist_params = shape_params + ["loc", "scale"]
             da = p[v].sel(scipy_dist=[d], dparams=dist_params).squeeze("scipy_dist").transpose("dparams", ...)
             da.attrs["scipy_dist"] = d
             da = da.chunk({"dparams": -1})
             qt = (
-                xclim.indices.stats.parametric_quantile(da, q=q)
+                xclim.compute.stats.parametric_quantile(da, q=q)
                 .rename({"quantile": "return_period"})
                 .assign_coords(scipy_dist=d, return_period=return_period)
                 .expand_dims("scipy_dist")
@@ -215,7 +215,7 @@ def criteria(ds: xr.Dataset, p: xr.Dataset) -> xr.Dataset:
     for v in common_vars:
         c = []
         for d in distributions:
-            dist_obj = xclim.indices.stats.get_dist(d)
+            dist_obj = xclim.compute.stats.get_dist(d)
             shape_params = [] if dist_obj.shapes is None else dist_obj.shapes.split(",")
             dist_params = shape_params + ["loc", "scale"]
             da = ds[v].transpose("time", ...)

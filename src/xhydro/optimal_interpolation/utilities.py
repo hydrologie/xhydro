@@ -95,7 +95,7 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
     if percentile:
         axis_percentile = np.where(np.array(discharge.shape) == len(percentile))
         if remove_time:
-            ds["q"] = (
+            ds["rivo"] = (
                 ["percentile", "station_id"],
                 np.squeeze(
                     np.transpose(
@@ -105,7 +105,7 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
                 ),
             )
         else:
-            ds["q"] = (
+            ds["rivo"] = (
                 ["percentile", "station_id", "time"],
                 np.transpose(
                     discharge,
@@ -117,10 +117,10 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
 
     else:
         if remove_time:
-            ds["q"] = (["station_id"], np.squeeze(discharge))
+            ds["rivo"] = (["station_id"], np.squeeze(discharge))
 
         else:
-            ds["q"] = (
+            ds["rivo"] = (
                 ["station_id", "time"],
                 np.transpose(discharge, (axis_stations[0][0], axis_time[0][0])),
             )
@@ -148,7 +148,12 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
 
     # Time bounds
     ta = np.array(time)
-    time_bnds = np.array([ta - 1, time]).T
+    if np.issubdtype(ta.dtype, np.datetime64):
+        time_unit = np.datetime_data(ta.dtype)[0]
+        delta = np.timedelta64(1, time_unit)
+        time_bnds = np.array([ta - delta, ta]).T
+    else:
+        time_bnds = np.array([ta - 1, ta]).T
 
     # Set attributes
     if not remove_time:
@@ -160,7 +165,7 @@ def prepare_flow_percentiles_dataset(station_id, lon, lat, drain_area, time, per
         }
         ds["time_bnds"] = (("time", "nbnds"), time_bnds)
 
-    ds["q"].attrs = {
+    ds["rivo"].attrs = {
         "long_name": "Streamflow",
         "standard_name": "outgoing_water_volume_transport_along_river_channel",
         "units": "m3 s-1",
