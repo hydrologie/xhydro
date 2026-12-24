@@ -18,6 +18,7 @@ def q_series():
             attrs={
                 "standard_name": "water_volume_transport_in_river_channel",
                 "units": units,
+                "description": "Streamflow",
             },
         )
 
@@ -66,7 +67,6 @@ class TestFDCSlope:
 
         # Create a daily time index
         q = q_series(q)
-        print(q)
         out = xh.flow_duration_curve_slope(q, missing="pct", missing_options={"freq": "YE", "tolerance": 0.1})
         np.testing.assert_allclose(out, 2.097932, atol=1e-15)
 

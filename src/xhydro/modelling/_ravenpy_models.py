@@ -623,7 +623,7 @@ class RavenpyModel(HydrologicalModel):
             self.standardize_outputs(add_coords=add_coords, time_as_starting=time_as_starting)
 
         if return_streamflow:
-            return self.get_outputs("q")
+            return self.get_outputs("rivo")
 
     def get_inputs(self, subset_time: bool = False, **kwargs) -> xr.Dataset:
         r"""
@@ -662,40 +662,6 @@ class RavenpyModel(HydrologicalModel):
 
         return ds
 
-    def get_streamflow(self, output: Literal["q", "all", "path"] = "q", **kwargs) -> xr.Dataset | Path:
-        r"""
-        Return the simulated streamflow from the Raven model.
-
-        Parameters
-        ----------
-        output : {"q", "all", "path"}
-            The type of output to return. If "q", return only the streamflow variable.
-            If "all", return the entire hydrograph dataset.
-            If "path", return the path to the streamflow file.
-        \*\*kwargs : dict
-            Keyword arguments to pass to :py:func:`xarray.open_dataset`.
-
-        Returns
-        -------
-        xr.Dataset
-            The streamflow file.
-        Path
-            The path to the streamflow file if output is set to "path".
-        """
-        warnings.warn(
-            "The 'get_streamflow' method is deprecated and will be removed in a future version. Please use the 'get_outputs' method instead.",
-            FutureWarning,
-            stacklevel=2,
-        )
-
-        if output == "path":
-            return self.get_outputs("q", return_paths=True)[0]
-        else:
-            if output == "q":
-                return self.get_outputs("q")
-            else:
-                return self.get_outputs("Hydrographs", **kwargs)
-
     def get_outputs(self, output: str, return_paths: bool = False, **kwargs) -> xr.Dataset | Path | list[Path]:
         r"""
         Return the outputs of the Raven model.
@@ -704,7 +670,7 @@ class RavenpyModel(HydrologicalModel):
         ----------
         output : str
             "path" to return the output directory.
-            "q" to only return the streamflow variable.
+            "rivo" to only return the streamflow variable.
             Alternatively, a string matching the name of the output file to return (e.g. "Hydrographs", "Storage", "ByHRU", etc.).
             Wildcards can be used.
         return_paths : bool
@@ -726,13 +692,13 @@ class RavenpyModel(HydrologicalModel):
         if output == "path":
             return outdir
 
-        if output == "q":
+        if output == "rivo":
             file = list(outdir.glob(f"{self.run_name}_Hydrographs.nc"))
             if return_paths:
                 return file
             else:
                 with xr.open_dataset(file[0], **kwargs) as ds:
-                    return ds[["q"]]
+                    return ds[["rivo"]]
         else:
             matching_files = list(outdir.glob(f"{self.run_name}_{output}.nc"))
             if return_paths:
@@ -1209,7 +1175,7 @@ class RavenpyModel(HydrologicalModel):
             "longitude": "centroid_longitude",
             "latitude": "centroid_latitude",
             # Variables
-            "q_sim": "q",
+            "q_sim": "rivo",
         }
 
         if add_coords:

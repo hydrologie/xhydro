@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import scipy.stats
 import xarray as xr
-from xclim.indices.stats import get_dist
+from xclim.compute.stats import get_dist
 
 
 try:

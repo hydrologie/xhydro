@@ -57,7 +57,7 @@ def get_yearly_op(  # noqa: C901
     ds,
     op,
     *,
-    input_var: str = "q",
+    input_var: str = "rivo",
     window: int = 1,
     timeargs: dict | None = None,
     missing: str = "skip",
@@ -74,7 +74,7 @@ def get_yearly_op(  # noqa: C901
     op : str
         Operation to compute. One of ["max", "min", "mean", "sum"].
     input_var : str
-        Name of the input variable. Defaults to "q".
+        Name of the input variable. Defaults to "rivo".
     window : int
         Size of the rolling window. A "mean" operation is performed on the rolling window before the call to xclim.
         This parameter cannot be used with the "sum" operation.
@@ -194,20 +194,17 @@ def get_yearly_op(  # noqa: C901
                 )
 
         identifier = f"{input_var}{window if window > 1 else ''}_{op}_{i.lower()}"
-        ind = xc.core.indicator.Indicator.from_dict(
-            data={
-                "base": "stats",
-                "input": {"da": input_var},
-                "parameters": {
-                    "op": op if op != "sum" else "integral",
-                    "indexer": indexer,
-                    "freq": freq,
-                },
-                "missing": missing,
-                "missing_options": missing_options,
-            },
+        ind = xc.indicators.generic.statistics.copy(
             identifier=identifier,
-            module="fa",
+            input={"data": input_var},
+            parameters={
+                "statistic": op if op != "sum" else "integral",
+                "indexer": indexer,
+                "freq": freq,
+            },
+            missing=missing,
+            missing_options=missing_options,
+            outputs=[{"var_name": identifier}],
         )
         indicators.append((identifier, ind))
 

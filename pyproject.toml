@@ -62,8 +62,7 @@ dependencies = [
   "xarray >=2023.11.0",
   "xarray-spatial >=0.3.7",
   "xclim",
-  "xscen >=0.12.1,<0.16", # xscen controls the version of xclim
-  "xsdba <0.8.0", # FIXME: Only imported in the backend, but v0.8.0 requires xclim >=1.0.0. Remove this and deptry exception below when xscen is updated.
+  "xscen >=0.16", # xscen controls the version of xclim
   "xvec"
 ]
 
@@ -212,7 +211,7 @@ values = [
 
 [tool.codespell]
 ignore-words-list = "algotrithm,ans,astroid,nd,parametre,projet,socio-economic,thirdparty,Rouge"
-skip = ["*.po", "docs/_build", "docs/notebooks/gis.ipynb", "docs/notebooks/hydrological_modelling_raven.ipynb", "docs/notebooks/extreme_value_analysis.ipynb", "docs/notebooks/use_case.ipynb"]
+skip = ["*.po", "docs/_build", "docs/notebooks/gis.ipynb", "docs/notebooks/hydrological_modelling_hydrotel.ipynb", "docs/notebooks/hydrological_modelling_raven.ipynb", "docs/notebooks/extreme_value_analysis.ipynb", "docs/notebooks/use_case.ipynb"]
 
 [tool.coverage.paths]
 source = ["src/xhydro/", "*/site-packages/xhydro/"]
