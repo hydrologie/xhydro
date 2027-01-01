@@ -386,9 +386,9 @@ pylint==4.2.1 \
     --hash=sha256:a3ef6a6e0d8028dcc89ca7226e4e52dafd3d1c9fd713142be9e8aeaa1e54bd0f \
     --hash=sha256:fe86f1ba4647f6b43bd541f19029c2d3cf0ee96104eff96949dc46626c5da983
     # via -r requirements_ci.in
-pyproject-api==1.10.0 \
-    --hash=sha256:40c6f2d82eebdc4afee61c773ed208c04c19db4c4a60d97f8d7be3ebc0bbb330 \
-    --hash=sha256:8757c41a79c0f4ab71b99abed52b97ecf66bd20b04fa59da43b5840bac105a09
+pyproject-api==1.14.2 \
+    --hash=sha256:ca518ea59b8640691cda7dbb5ece3f3006c784a468640fc1bfa8cb18c8d9f9b3 \
+    --hash=sha256:f7d49ed7cf3ad66c11e1ad329ffedcdbbb19e602d85add8f8b87b231d8df70c2
     # via tox
 python-discovery==1.9.10 \
     --hash=sha256:048422aae4cada8777488c9925f653e6831130016fa0809d6e07fa2c87df5dd1 \
@@ -483,9 +483,9 @@ tomlkit==0.13.0 \
     # via
     #   bump-my-version
     #   pylint
-tox==4.64.1 \
-    --hash=sha256:3089cfb112f8c5a1fcc652b49e4c708bb00cbaa7c908078ebe470e08f112de4c \
-    --hash=sha256:d10dd88c32e9f15f0ec831f9ebacb9b253f671fd1287d49bead2852fc6225271
+tox==4.71.1 \
+    --hash=sha256:ccbd0364b379f04d1c81fc28946fc6ef4f4753469822cdcd062d36a0f4c0a96f \
+    --hash=sha256:edb1f1c35f37ad6a8e67d3ce0cf9c06d176da33bf1b6e1f1751e502b8e2a6d20
     # via
     #   -r requirements_ci.in
     #   tox-gh
